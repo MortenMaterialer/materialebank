@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Slimduellen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+/* Kolonien Nova look (same palette as Meteorskjoldet and the planet map). One deliberate light look. */
+:root {
+  --space: #15122b; --space2: #241d45; --cream: #f4f1fa; --ink: #1f1d33; --muted: #5d5a75; --line: #d6d0e6; --white: #ffffff;
+  --cyan: #5fe0d0; --pink: #ff7ac8; --yellow: #ffd34d; --green: #3a9e78; --red: #d9534a; --lilac: #9a82c0; --blue: #2f78bd; --slime: #7ddc4a;
+  --display: "Jersey 10", "Outfit", system-ui, sans-serif;
+  --body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { position: relative; background: var(--space); color: var(--white); overflow: hidden; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+header.top .wrap { position: relative; padding-block: 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
+.kick { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #b9b3d6; margin-bottom: 2px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 5.6vw, 50px); line-height: .9; margin: 0; letter-spacing: .02em; }
+.stats { display: flex; gap: 10px; font-family: var(--display); font-size: 24px; line-height: 1; flex-wrap: wrap; }
+.stat { background: var(--space2); border: 3px solid var(--white); padding: 5px 12px 7px; display: flex; align-items: center; gap: 8px; }
+.stat .c1 { color: var(--cyan); } .stat .c2 { color: var(--pink); }
+
+main { padding-block: 16px 40px; }
+.stage { border: 4px solid var(--space); box-shadow: 6px 6px 0 rgba(21,18,43,.3); background: var(--space); }
+.screen { position: relative; line-height: 0; overflow: hidden; }
+#sc { display: block; width: 100%; height: auto; aspect-ratio: 640 / 320; image-rendering: pixelated; }
+.banner { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-family: var(--display); color: var(--slime);
+  font-size: clamp(36px, 8vw, 76px); line-height: 1; text-shadow: 3px 3px 0 var(--space), -2px -2px 0 var(--space), 2px -2px 0 var(--space), -2px 2px 0 var(--space);
+  pointer-events: none; white-space: nowrap; transition: opacity .3s; opacity: 0; }
+.banner.on { opacity: 1; }
+
+.console { background: var(--cream); border-top: 4px solid var(--space); padding: 10px 0 12px; }
+.turn { display: flex; align-items: baseline; gap: 6px 16px; padding: 0 16px; flex-wrap: wrap; }
+.who { font-family: var(--display); font-size: 26px; line-height: 1.1; }
+.who .dot { display: inline-block; width: 14px; height: 14px; border: 3px solid var(--space); vertical-align: 1px; margin-right: 6px; }
+.last { color: var(--muted); font-size: 15px; }
+.ctrls { display: flex; align-items: flex-end; gap: 12px 22px; padding: 8px 16px 4px; flex-wrap: wrap; }
+.ctl label { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+.num { display: flex; align-items: stretch; gap: 4px; }
+.nb { border: 3px solid var(--space); background: var(--white); color: var(--space); font-weight: 800; font-size: 15px; min-width: 40px; padding: 0 6px; box-shadow: 2px 2px 0 var(--space); }
+.nb:active { transform: translate(2px, 2px); box-shadow: none; }
+.inp { display: flex; align-items: center; background: var(--white); border: 3px solid var(--space); padding: 0 8px 0 4px; }
+.inp input { width: 3.1ch; border: 0; background: transparent; font-weight: 800; font-size: 30px; line-height: 1; padding: 4px 0; text-align: right; color: var(--space); outline: none; }
+.inp b { font-weight: 800; font-size: 26px; color: var(--space); }
+.inp:focus-within { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.kind { font-size: 14px; color: var(--muted); min-height: 1.45em; margin-top: 3px; font-weight: 600; }
+.kind.warn { color: #a23a2f; }
+.btn { border: 3px solid var(--space); background: var(--green); color: var(--white); font-family: var(--display); font-size: 24px; line-height: 1; padding: 8px 18px 10px; box-shadow: 4px 4px 0 var(--space); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--space); }
+.btn.ghost { background: var(--white); color: var(--space); }
+.btn.small { font-size: 20px; padding: 5px 12px 7px; box-shadow: 3px 3px 0 var(--space); }
+.btn:disabled, .btn.fire:disabled { background: #cfc9dd; color: #6f6a85; cursor: not-allowed; box-shadow: 2px 2px 0 var(--space); }
+.btn.fire { font-size: 30px; padding: 10px 26px 12px; margin-bottom: 1.6em; background: #4caf3a; }
+.ctrls.off .nb, .ctrls.off .inp { opacity: .45; }
+.fb { margin: 6px 16px 0; padding: 10px 14px; border: 3px solid; font-size: 16px; }
+.fb.info { background: var(--white); border-color: var(--line); color: var(--muted); }
+.fb.bad { background: #fbe9e7; border-color: var(--red); color: #6e2219; }
+.fb.good { background: #e7f8dc; border-color: #4caf3a; color: #24521a; }
+.fb.help { background: #fff4d1; border-color: #e6c35a; color: #5c3f00; }
+.fb b { font-weight: 800; }
+
+footer { margin-top: 18px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; color: #5b3f94; text-decoration: underline; font-size: 14px; }
+
+/* panels */
+.dim { position: fixed; inset: 0; background: rgba(21,18,43,.6); display: grid; place-items: center; padding: 16px; z-index: 20; overflow: auto; }
+.panel { background: var(--cream); border: 4px solid var(--space); box-shadow: 8px 8px 0 var(--space); max-width: 620px; width: 100%; }
+.panel .bar { background: var(--space); color: var(--white); font-family: var(--display); font-size: 28px; line-height: 1; padding: 8px 14px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.panel .bar button { background: transparent; border: 0; color: var(--white); font-family: var(--display); font-size: 26px; padding: 0 4px; }
+.panel .body { display: flex; gap: 14px; padding: 16px; align-items: flex-start; }
+.panel .body > div { min-width: 0; flex: 1; }
+.panel .body p { margin: 6px 0 0; }
+.fig { flex: none; width: 55px; height: 80px; image-rendering: pixelated; }
+.act { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 16px 16px; justify-content: flex-end; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.mode { border: 3px solid var(--space); background: var(--white); padding: 8px 10px; text-align: left; box-shadow: 3px 3px 0 var(--space); }
+.mode b { display: block; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1; }
+.mode span { font-size: 14px; color: var(--muted); }
+.mode[aria-pressed="true"] { background: #e7f8dc; outline: 3px solid var(--space); outline-offset: 2px; }
+.names { display: grid; gap: 8px; margin-top: 12px; }
+.names label { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.names input { flex: 1; min-width: 0; border: 3px solid var(--space); padding: 6px 8px; background: var(--white); }
+.names .dot { width: 16px; height: 16px; border: 3px solid var(--space); flex: none; }
+.opts { display: grid; gap: 6px; margin-top: 8px; }
+.opts label { display: flex; gap: 10px; align-items: flex-start; background: var(--white); border: 2px solid var(--line); padding: 7px 10px; cursor: pointer; }
+.opts input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--green); flex: none; }
+.opts small { display: block; color: var(--muted); }
+.panel h3 { margin: 14px 0 0; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.note { font-size: 14px; color: var(--muted); }
+#qc { display: block; width: 100%; max-width: 420px; height: auto; aspect-ratio: 420 / 230; margin: 0 auto; background: var(--white); border: 3px solid var(--space); }
+.qtext { font-weight: 800; font-size: 20px; margin: 12px 0 6px; text-align: center; }
+.qans { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; align-items: stretch; }
+.qans .choice { border: 3px solid var(--space); background: var(--white); font-weight: 800; font-size: 20px; padding: 8px 18px; box-shadow: 3px 3px 0 var(--space); }
+.qans .choice:disabled { cursor: default; }
+.qans .choice.right { background: #c9f3c0; } .qans .choice.wrongc { background: #ffd9d4; }
+#qfb { margin: 12px 0 0; }
+@media (max-width: 560px) {
+  .panel .body .fig { display: none; }
+  .stats { font-size: 20px; }
+  .modes { grid-template-columns: 1fr; }
+  .btn.fire { margin-bottom: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .banner { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <div class="kick">Kolonien Nova · Vinkler</div>
+      <h1>Slimduellen</h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Runde</span><span id="sRound">1</span></div>
+      <div class="stat" id="sScore" hidden></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stage" aria-label="Spillet">
+    <div class="screen">
+      <canvas id="sc" width="640" height="320" role="img" aria-label="To kolonister står på hver sit tag i kolonien og skyder slimklatter efter hinanden."></canvas>
+      <div class="banner" id="banner" aria-live="polite"></div>
+    </div>
+    <div class="console">
+      <div class="turn"><span class="who" id="who"></span><span class="last" id="last"></span></div>
+      <div class="ctrls" id="ctrls">
+        <div class="ctl">
+          <label for="ang">Vinkel</label>
+          <div class="num">
+            <button class="nb" data-k="ang" data-d="-10" aria-label="10 grader mindre">−10</button>
+            <button class="nb" data-k="ang" data-d="-1" aria-label="1 grad mindre">−1</button>
+            <span class="inp"><input id="ang" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="?"><b>°</b></span>
+            <button class="nb" data-k="ang" data-d="1" aria-label="1 grad mere">+1</button>
+            <button class="nb" data-k="ang" data-d="10" aria-label="10 grader mere">+10</button>
+          </div>
+          <div class="kind" id="kind">&nbsp;</div>
+        </div>
+        <div class="ctl">
+          <label for="pow">Kraft</label>
+          <div class="num">
+            <button class="nb" data-k="pow" data-d="-5" aria-label="5 mindre kraft">−5</button>
+            <span class="inp"><input id="pow" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="?"></span>
+            <button class="nb" data-k="pow" data-d="5" aria-label="5 mere kraft">+5</button>
+          </div>
+          <div class="kind">10 til 100</div>
+        </div>
+        <button class="btn fire" id="fire">Skyd!</button>
+      </div>
+      <div class="fb info" id="fb" aria-live="polite"><span id="fbT">Skriv en vinkel i grader og en kraft, og tryk Skyd!</span></div>
+    </div>
+  </section>
+  <footer><span>Indstillinger og navne gemmes i denne browser.</span><button class="linkbtn" id="tBtn">Til læreren</button></footer>
+</main>
+
+<!-- start -->
+<div class="dim" id="intro">
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inTitle">
+    <div class="bar"><span id="inTitle">Kaptajnens log: slimduel!</span></div>
+    <div class="body">
+      <canvas class="fig" width="11" height="16" aria-hidden="true"></canvas>
+      <div>
+        <p style="margin-top:0">Kolonisterne på Planeten Nova har en gammel tradition: <b>slimduellen</b>. To kolonister står på hver sit tag og skyder klatter af grøn rumslim efter hinanden hen over kolonien.</p>
+        <p>Du skriver <b>vinklen i grader</b> og vælger <b>kraften</b>. Vinkelmåleren starter ved <b>0° mod højre</b> og går over <b>90° lige op</b> til <b>180° mod venstre</b>. Står du til højre, skal du altså bruge en stump vinkel.</p>
+        <p>Den, der først rammer 3 gange, vinder. I bytter side hver runde.</p>
+        <div class="modes" role="group" aria-label="Vælg modstander">
+          <button class="mode" id="mRobot" aria-pressed="true"><b>Mod robotten</b><span>Du mod koloniens træningsrobot</span></button>
+          <button class="mode" id="mTwo" aria-pressed="false"><b>To spillere</b><span>I skiftes ved samme computer</span></button>
+        </div>
+        <div class="names">
+          <label><span class="dot" style="background:var(--cyan)"></span><input id="n1" maxlength="14" placeholder="Dit navn" autocomplete="off"></label>
+          <label id="n2row" hidden><span class="dot" style="background:var(--pink)"></span><input id="n2" maxlength="14" placeholder="Spiller 2's navn" autocomplete="off"></label>
+        </div>
+      </div>
+    </div>
+    <div class="act"><button class="btn" id="inGo">Start duellen</button></div>
+  </div>
+</div>
+
+<!-- angle check between rounds -->
+<div class="dim" id="quiz" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+    <div class="bar"><span id="qTitle">Vinkeltjek</span></div>
+    <div style="padding:16px">
+      <p style="margin:0 0 10px" id="qIntro"></p>
+      <canvas id="qc" width="420" height="230" aria-hidden="true"></canvas>
+      <div class="qtext" id="qText"></div>
+      <div class="qans" id="qAns"></div>
+      <div class="fb info" id="qfb" hidden></div>
+    </div>
+    <div class="act"><button class="btn" id="qGo" hidden>Videre</button></div>
+  </div>
+</div>
+
+<!-- match over -->
+<div class="dim" id="endP" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="eTitle">
+    <div class="bar"><span id="eTitle">Duellen er slut</span></div>
+    <div class="body">
+      <canvas class="fig" width="11" height="16" aria-hidden="true"></canvas>
+      <div id="eText"></div>
+    </div>
+    <div class="act"><button class="btn ghost" id="eNew">Skift spillere</button><button class="btn" id="eGo">Ny duel</button></div>
+  </div>
+</div>
+
+<!-- teacher -->
+<div class="dim" id="teach" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+    <div class="bar"><span id="tTitle">Til læreren</span><button id="tClose" aria-label="Luk">✕</button></div>
+    <div style="padding:16px">
+      <p style="margin:0">Slimduellen træner vinkler: eleven skal tænke i grader på en vinkelmåler, der går fra 0° (mod højre) til 180° (mod venstre). Den, der står til venstre, skyder med spidse vinkler; den, der står til højre, skal bruge stumpe vinkler. Siderne byttes hver runde. Mellem runderne kommer et vinkeltjek (aflæse vinkelmåler, spids/ret/stump, skønne vinkler, vinkler på en ret linje og i en trekant). Rigtigt svar giver et slimskjold, der tager ét skud. Sværhedsgraden i vinkeltjekket tilpasser sig hver spiller i det skjulte.</p>
+      <h3>Hjælp når man sigter</h3>
+      <div class="opts">
+        <label><input type="radio" name="help" value="linje"><span><b>Vinkelmåler og sigtelinje</b><small>Kanonen og en gul vinkelbue følger vinklen, mens man skriver.</small></span></label>
+        <label><input type="radio" name="help" value="maaler"><span><b>Kun vinkelmåler</b><small>Vinkelmåleren vises, men sigtelinjen først når man skyder. Eleven skal se på måleren og forestille sig vinklen.</small></span></label>
+        <label><input type="radio" name="help" value="skoen"><span><b>Skøn uden vinkelmåler</b><small>Ingen måler og ingen sigtelinje. Eleven skal skønne vinklen.</small></span></label>
+      </div>
+      <h3>Vinkelmåleren</h3>
+      <div class="opts">
+        <label><input type="checkbox" id="oScale"><span><b>To skalaer som på en rigtig vinkelmåler</b><small>Viser også den indre skala (180° til 0°), så eleverne øver at vælge den rigtige skala.</small></span></label>
+      </div>
+      <h3>Spillet</h3>
+      <div class="opts">
+        <label><input type="checkbox" id="oQuiz"><span><b>Vinkeltjek mellem runderne</b></span></label>
+        <label><input type="checkbox" id="oWind"><span><b>Vind</b><small>Rumvind skubber klatten lidt til siden. Gør det sværere.</small></span></label>
+      </div>
+      <h3>Robottens træfsikkerhed</h3>
+      <div class="opts">
+        <label><input type="radio" name="robot" value="let"><span><b>Rolig</b></span></label>
+        <label><input type="radio" name="robot" value="middel"><span><b>Normal</b></span></label>
+        <label><input type="radio" name="robot" value="svaer"><span><b>Skarp</b></span></label>
+      </div>
+      <p class="note">Ændringer gælder fra næste skud. <button class="linkbtn" id="tReset">Nulstil indstillinger på denne computer</button></p>
+    </div>
+    <div class="act"><button class="btn" id="tOk">Gem</button></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   SLIMDUELLEN – vinkler, 6. klasse (Kolonien Nova).
+   Two players on rooftops shoot slime at each other. Angle is typed in
+   degrees on one protractor convention for both: 0° = right, 90° = up,
+   180° = left. So the left player uses acute angles, the right player
+   obtuse ones, and sides swap each round.
+   Between rounds a "Vinkeltjek" (GEN below) gives a shield when right.
+   Each human player has a hidden level 0-3 for the checks (never shown).
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const P = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const randn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const RAD = Math.PI / 180;
+const W = 640, H = 320, GROUND = 300, GRAV = 180, VK = 4, DT = 1 / 120;
+const KEY = 'slimduellen-v1';
+const DEF = { help: 'linje', scale2: false, wind: false, quiz: true, robot: 'middel', mode: 'robot', names: ['', ''] };
+let CFG = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
+function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(CFG)); } catch (e) {} }
+const COL = ['#5fe0d0', '#ff7ac8'];
+const kindOf = a => a === 0 ? 'nul grader (vandret mod højre)' : a < 90 ? 'spids vinkel' : a === 90 ? 'ret vinkel' : a < 180 ? 'stump vinkel' : 'lige vinkel (vandret mod venstre)';
+const kindShort = a => a < 90 ? 'spids' : a === 90 ? 'ret' : a < 180 ? 'stump' : 'lige';
+
+/* ---------- canvas ---------- */
+const cv = $('sc'), ctx = cv.getContext('2d');
+let Z = 1;
+function resize() {
+  const w = cv.getBoundingClientRect().width || W;
+  Z = Math.max(1, Math.ceil(w * (devicePixelRatio || 1) / W));
+  cv.width = W * Z; cv.height = H * Z; ctx.imageSmoothingEnabled = false;
+  headerSky();
+}
+addEventListener('resize', resize);
+const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x) * Z, Math.round(y) * Z, Math.max(1, Math.round(w)) * Z, Math.max(1, Math.round(h)) * Z); };
+function headerSky() {
+  const c = $('sky'), r = c.getBoundingClientRect();
+  const w = Math.max(1, Math.ceil(r.width / 3)), h = Math.max(1, Math.ceil(r.height / 3));
+  c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = '#15122b'; g.fillRect(0, 0, w, h);
+  let s = 7; const RR = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < w * h / 40; i++) { g.fillStyle = RR() < .2 ? '#ffd34d' : RR() < .5 ? '#8f86c0' : '#ffffff'; g.fillRect(Math.floor(RR() * w), Math.floor(RR() * h), 1, 1); }
+}
+
+/* ---------- sprites (char maps) ---------- */
+const MAPS = {
+  colonist: [
+    '...OOOOO...',
+    '..OWWWWWO..',
+    '.OWVVVVVWO.',
+    '.OWVLVVVWO.',
+    '.OWWWWWWWO.',
+    '..OOWWWOO..',
+    '.OAAWWWAAO.',
+    'OWAWWWWWAWO',
+    'OWOWWAWWOWO',
+    'OWOWWWWWOWO',
+    '.O.OWWWO.O.',
+    '...OWOWO...',
+    '...OWOWO...',
+    '...OWOWO...',
+    '..OOO.OOO..',
+    '...........'],
+  robot: [
+    '.....Y.....',
+    '.....O.....',
+    '..OOOOOOO..',
+    '..OGGGGGO..',
+    '..OGRGRGO..',
+    '..OGGGGGO..',
+    '..OOOOOOO..',
+    '.OOGGGGGOO.',
+    'OGOGAAAGOGO',
+    'OGOGGGGGOGO',
+    'OGOGAAAGOGO',
+    '.O.OGGGO.O.',
+    '...OGOGO...',
+    '...OGOGO...',
+    '..OOO.OOO..',
+    '...........'],
+  ball: ['.GGG.', 'GLGGG', 'GGGGG', 'GGGGD', '.GDD.'],
+};
+function mapColors(acc) { return { O: '#15122b', W: '#f4f1fa', V: acc, L: '#ffffff', A: acc, G: '#b8b2cc', R: '#d9534a', Y: '#ffd34d' }; }
+const BALLC = { G: '#7ddc4a', L: '#d8ffb0', D: '#3f9a2a' };
+function drawMap(map, cols, x, y, flip, sc = 1) {
+  for (let r = 0; r < map.length; r++) for (let c = 0; c < map[r].length; c++) {
+    const ch = map[r][flip ? map[r].length - 1 - c : c]; if (ch === '.') continue;
+    px(x + c * sc, y + r * sc, sc, sc, cols[ch]);
+  }
+}
+function figTo(canvas, map, acc) {
+  const g = canvas.getContext('2d'), cols = mapColors(acc);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  map.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') { g.fillStyle = cols[ch]; g.fillRect(c, r, 1, 1); } }));
+}
+
+/* ---------- background + city ---------- */
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H; const bgc = bg.getContext('2d');
+const terr = document.createElement('canvas'); terr.width = W; terr.height = H; const tg = terr.getContext('2d', { willReadFrequently: true });
+const solid = new Uint8Array(W * H);
+let STARS = [];
+function rect(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+function genBg() {
+  const bands = ['#15122b', '#18142f', '#1c1736', '#211a3f', '#271e4a', '#2e2455'];
+  const bh = Math.ceil(GROUND / bands.length);
+  bands.forEach((c, i) => { rect(bgc, 0, i * bh, W, bh, c); if (i) for (let y = 0; y < 3; y++) for (let x = (y % 2); x < W; x += 2) rect(bgc, x, i * bh - 1 - y * 2, 1, 1, c); });
+  STARS = [];
+  for (let i = 0; i < 160; i++) { const s = { x: R(0, W - 1), y: R(0, 230), c: Math.random() < .2 ? '#ffd34d' : Math.random() < .5 ? '#8f86c0' : '#ffffff', p: Math.random() * 6 }; STARS.push(s); rect(bgc, s.x, s.y, 1, 1, s.c); }
+  // ringed planet
+  const cx = R(80, 560), cy = R(40, 80), r = R(16, 24);
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    if (x * x + y * y > r * r) continue;
+    const lit = x + y < -r * .5, dark = x + y > r * .55;
+    rect(bgc, cx + x, cy + y, 1, 1, lit ? '#c3aee0' : dark ? '#6c5a96' : '#9a82c0');
+  }
+  for (let t = 0; t < 360; t += .5) { const x = Math.round(cx + Math.cos(t * RAD) * r * 1.8), y = Math.round(cy + Math.sin(t * RAD) * r * .45); const front = Math.sin(t * RAD) > 0; if (front || (x - cx) ** 2 + (y - cy) ** 2 > r * r) rect(bgc, x, y, 1, 1, '#ffd34d'); }
+  // distant ridge
+  const ph = Math.random() * 6;
+  for (let x = 0; x < W; x++) { const h = Math.round(258 + 14 * Math.sin(x / 41 + ph) + 7 * Math.sin(x / 13 + ph * 2)); rect(bgc, x, h, 1, GROUND - h, '#2b2250'); rect(bgc, x, h, 1, 1, '#3a2f66'); }
+  rect(bgc, 0, GROUND, W, H - GROUND, '#3a2a4a');
+}
+let BLD = [], POS = [null, null];
+function genCity() {
+  tg.clearRect(0, 0, W, H);
+  // ground (regolith)
+  rect(tg, 0, GROUND, W, H - GROUND, '#6b4775'); rect(tg, 0, GROUND, W, 2, '#9a6a9a');
+  for (let i = 0; i < 60; i++) rect(tg, R(0, W - 4), R(GROUND + 3, H - 2), R(1, 4), 1, '#563862');
+  BLD = []; let x = 4;
+  while (x < W - 40) { let w = R(36, 54); if (W - 4 - (x + w) < 40) w = W - 4 - x; BLD.push({ x, w }); x += w + R(1, 5); }
+  const n = BLD.length, L = 1, Rr = n - 2;
+  BLD.forEach((b, i) => {
+    b.h = R(40, 160);
+    if (i === 0 || i === n - 1) b.h = R(30, 120);
+    b.type = P(['taarn', 'taarn', 'modul', 'kuppel']);
+    if (i === L || i === Rr) { b.h = R(55, 115); b.type = P(['taarn', 'modul']); b.flat = true; }
+  });
+  if (Math.random() < .6) { const m = R(3, n - 4); BLD[m].h = R(150, 195); BLD[m].type = 'taarn'; }
+  const bodies = ['#3b3470', '#463c84', '#2f5c8f', '#54468e', '#3d4f86', '#5a3f7e'];
+  BLD.forEach(b => { const c = P(bodies); if (b.type === 'kuppel') kuppel(b, c); else if (b.type === 'modul') modul(b, c); else taarn(b, c); });
+  const d = tg.getImageData(0, 0, W, H).data;
+  for (let i = 0; i < W * H; i++) solid[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+  POS = [L, Rr].map(i => ({ x: BLD[i].x + Math.floor(BLD[i].w / 2), y: GROUND - BLD[i].h }));
+}
+function windows(b, top, bottom) {
+  for (let wy = top; wy < bottom - 6; wy += 8) for (let wx = b.x + 4; wx < b.x + b.w - 6; wx += 7)
+    rect(tg, wx, wy, 3, 4, Math.random() < .32 ? '#ffd34d' : Math.random() < .25 ? '#5fe0d0' : '#1c1838');
+}
+function shade(b, top, c) {
+  rect(tg, b.x, top, b.w, GROUND - top, c);
+  rect(tg, b.x, top, 1, GROUND - top, '#15122b'); rect(tg, b.x + b.w - 1, top, 1, GROUND - top, '#15122b');
+  rect(tg, b.x + b.w - 3, top, 2, GROUND - top, 'rgba(10,8,25,.35)');
+  rect(tg, b.x, top, b.w, 1, '#15122b'); rect(tg, b.x + 1, top + 1, b.w - 2, 1, '#8f86c0');
+}
+function taarn(b, c) {
+  const top = GROUND - b.h; shade(b, top, c); windows(b, top + 5, GROUND);
+  if (!b.flat && Math.random() < .6) { const ax = b.x + R(4, b.w - 6); rect(tg, ax, top - 9, 1, 9, '#b8b2cc'); rect(tg, ax - 1, top - 10, 3, 2, '#ff7ac8'); }
+}
+function modul(b, c) {
+  const top = GROUND - b.h; shade(b, top, c);
+  tg.clearRect(b.x, top, 2, 2); tg.clearRect(b.x + b.w - 2, top, 2, 2);
+  for (let y = top + 8; y < GROUND - 8; y += 18) { rect(tg, b.x + 1, y, b.w - 2, 3, '#ffd34d'); rect(tg, b.x + 1, y + 3, b.w - 2, 1, '#9a7a20'); }
+  for (let y = top + 13; y < GROUND - 8; y += 18) for (let x = b.x + 5; x < b.x + b.w - 7; x += 9) { rect(tg, x, y, 3, 3, '#5fe0d0'); rect(tg, x, y, 1, 1, '#e8fffb'); }
+}
+function kuppel(b, c) {
+  const r = Math.floor(b.w / 2) - 1, base = Math.max(10, b.h - r), top = GROUND - base;
+  shade(b, top, c); windows(b, top + 5, GROUND);
+  const cx = b.x + b.w / 2 - .5;
+  for (let y = 0; y <= r; y++) {
+    const hw = Math.sqrt(r * r - y * y); const x0 = Math.round(cx - hw), x1 = Math.round(cx + hw);
+    rect(tg, x0, top - y, x1 - x0 + 1, 1, '#3f8f9a'); rect(tg, x0, top - y, 1, 1, '#15122b'); rect(tg, x1, top - y, 1, 1, '#15122b');
+    if (y === r) rect(tg, x0, top - y, x1 - x0 + 1, 1, '#15122b');
+  }
+  for (let i = 0; i < 6; i++) { const a = R(200, 250) * RAD, rr = r * (.55 + Math.random() * .3); rect(tg, Math.round(cx + Math.cos(a) * rr), Math.round(top + Math.sin(a) * rr), 2, 1, '#bdf6ee'); }
+  for (let i = 0; i < 5; i++) rect(tg, Math.round(cx + R(-r + 4, r - 5)), top - R(1, 4), 2, R(2, 4), '#3a9e78');
+}
+const solidAt = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi >= 0 && xi < W && yi >= 0 && yi < H && solid[yi * W + xi] === 1; };
+function crater(cx, cy, r) {
+  tg.save(); tg.globalCompositeOperation = 'destination-out'; tg.beginPath(); tg.arc(cx, cy, r, 0, Math.PI * 2); tg.fill(); tg.restore();
+  for (let y = Math.floor(cy - r - 3); y <= cy + r + 3; y++) for (let x = Math.floor(cx - r - 3); x <= cx + r + 3; x++) {
+    if (x < 0 || x >= W || y < 0 || y >= H) continue;
+    const d = Math.hypot(x - cx, y - cy);
+    if (d <= r) solid[y * W + x] = 0;
+    else if (d <= r + 2.4 && solid[y * W + x] && Math.random() < .65) rect(tg, x, y, 1, 1, Math.random() < .5 ? '#7ddc4a' : '#3f9a2a');
+  }
+}
+
+/* ---------- physics ---------- */
+const SH = 20;                                     // shoulder height above the feet
+const tipOf = (p, a) => ({ x: p.x + Math.cos(a * RAD) * 15, y: p.y - SH - Math.sin(a * RAD) * 15 });
+const inBox = (p, x, y) => x >= p.x - 10 && x <= p.x + 10 && y >= p.y - 31 && y <= p.y + 1;
+function newBall(from, a, pow) { const t = tipOf(from, a), v = pow * VK; return { x: t.x, y: t.y, vx: Math.cos(a * RAD) * v, vy: -Math.sin(a * RAD) * v, t: 0 }; }
+function step(b, wind, me, them) {
+  b.vx += wind * DT; b.vy += GRAV * DT; b.x += b.vx * DT; b.y += b.vy * DT; b.t += DT;
+  if (b.x < -40 || b.x > W + 40 || b.y > H + 4) return 'out';
+  if (inBox(them, b.x, b.y)) return 'hit';
+  if (b.t > .35 && inBox(me, b.x, b.y)) return 'self';
+  if (solidAt(b.x, b.y) || solidAt(b.x, b.y + 1.5) || solidAt(b.x + 1.5, b.y) || solidAt(b.x - 1.5, b.y)) return 'ground';
+  return null;
+}
+function simulate(me, them, a, pow, wind) {
+  const b = newBall(me, a, pow);
+  for (let i = 0; i < 1400; i++) { const r = step(b, wind, me, them); if (r) return { type: r, x: b.x, y: b.y }; }
+  return { type: 'out', x: b.x, y: b.y };
+}
+
+/* ---------- game state ---------- */
+const G = {
+  players: [], side: [0, 1], round: 1, turn: 0, phase: 'intro', wind: 0,
+  last: [null, null], trails: [[], []], shield: [false, false], slimed: -1,
+  ball: null, acc: 0, parts: [], shake: 0, aiN: 0, aiPick: null, robotAim: null, shots: [0, 0], hits: [0, 0],
+};
+const onSide = s => G.side[s];                    // player index on side s (0 = left)
+const sideOf = pi => G.side.indexOf(pi);
+const posOf = pi => POS[sideOf(pi)];
+const other = pi => 1 - pi;
+const nm = pi => G.players[pi].name;
+const isRobot = pi => G.players[pi].robot;
+const vsRobot = () => G.players.some(p => p.robot);
+const subj = pi => (vsRobot() && !isRobot(pi)) ? 'Du' : nm(pi);
+
+function newMatch() {
+  const n1 = CFG.names[0].trim() || (CFG.mode === 'robot' ? 'Dig' : 'Spiller 1');
+  const n2 = CFG.mode === 'robot' ? 'Robotten' : (CFG.names[1].trim() || 'Spiller 2');
+  G.players = [
+    { name: n1, robot: false, score: 0, q: { lvl: 0, streak: 0 } },
+    { name: n2, robot: CFG.mode === 'robot', score: 0, q: { lvl: 0, streak: 0 } },
+  ];
+  G.side = [0, 1]; G.round = 1; G.shots = [0, 0]; G.hits = [0, 0];
+  startRound();
+}
+function startRound() {
+  genBg(); genCity();
+  G.wind = CFG.wind ? R(-24, 24) : 0;
+  G.last = [null, null]; G.trails = [[], []]; G.slimed = -1; G.ball = null; G.aiN = 0; G.aiPick = null; G.robotAim = null;
+  G.turn = 0;
+  $('ang').value = ''; $('pow').value = '60';
+  hud();
+  const humans = [0, 1].filter(pi => !isRobot(pi));
+  G.shield = [false, false];
+  if (CFG.quiz && G.round > 1) runQuizzes(humans, () => beginTurn());
+  else beginTurn();
+}
+function hud() {
+  $('sRound').textContent = G.round;
+  const p = G.players;
+  $('sScore').hidden = !p.length;
+  if (p.length) $('sScore').innerHTML = `<span class="c1">${esc(p[0].name)}</span>&nbsp;${p[0].score} · ${p[1].score}&nbsp;<span class="c2">${esc(p[1].name)}</span>`;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function say(kind, html) { $('fb').className = 'fb ' + kind; $('fbT').innerHTML = html; }
+function banner(t, ms = 1300) { const b = $('banner'); b.textContent = t; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), ms); }
+function setCtrls(on) { $('ctrls').classList.toggle('off', !on); document.querySelectorAll('#ctrls button, #ctrls input').forEach(e => e.disabled = !on); }
+
+function beginTurn() {
+  const pi = onSide(G.turn), opp = other(pi);
+  const sideTxt = G.turn === 0 ? 'til venstre' : 'til højre';
+  $('who').innerHTML = `<span class="dot" style="background:${COL[pi]}"></span>${esc(nm(pi))} ${isRobot(pi) ? 'sigter' : 'skyder'} <span style="font-family:var(--body);font-size:16px;color:var(--muted)">(står ${sideTxt})</span>`;
+  const l = G.last[pi];
+  $('last').textContent = l ? `Sidste skud: ${l.a}° og kraft ${l.p}` : '';
+  if (isRobot(pi)) { G.phase = 'robot'; setCtrls(false); updKind(); robotTurn(pi); return; }
+  G.phase = 'aim'; setCtrls(true);
+  if (l) { $('ang').value = l.a; $('pow').value = l.p; } else { $('ang').value = ''; }
+  updKind();
+  if (!l) say('info', `${vsRobot() ? 'Du står' : esc(nm(pi)) + ' står'} ${sideTxt}. ${esc(nm(opp))} står ${G.turn === 0 ? 'til højre' : 'til venstre'}. Skriv vinklen i grader. Husk: 0° peger mod højre, 90° lige op og 180° mod venstre.`);
+  setTimeout(() => { const a = $('ang'); a.focus({ preventScroll: true }); a.select(); }, 30);
+}
+const val = id => { const s = $(id).value.trim(); return /^\d{1,3}$/.test(s) ? +s : NaN; };
+function curAngle() { const a = val('ang'); return a >= 0 && a <= 180 ? a : NaN; }
+function updKind() {
+  const k = $('kind'), a = curAngle(), s = $('ang').value.trim();
+  k.classList.remove('warn');
+  if (G.phase !== 'aim') { k.innerHTML = '&nbsp;'; return; }
+  if (!s) { k.innerHTML = '0 til 180'; return; }
+  if (isNaN(a)) { k.textContent = 'Skriv et tal fra 0 til 180'; k.classList.add('warn'); return; }
+  k.textContent = `${a}° er en ${kindOf(a)}`;
+}
+document.querySelectorAll('.nb').forEach(b => b.addEventListener('click', () => {
+  const id = b.dataset.k, d = +b.dataset.d, lim = id === 'ang' ? [0, 180] : [10, 100];
+  let v = val(id); if (isNaN(v)) v = id === 'ang' ? (G.turn === 0 ? 45 : 135) - d : 60;
+  $(id).value = clamp(v + d, lim[0], lim[1]); updKind();
+}));
+$('ang').addEventListener('input', updKind);
+['ang', 'pow'].forEach(id => $(id).addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); if (id === 'ang') { $('pow').focus(); $('pow').select(); } else fire(); }
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const lim = id === 'ang' ? [0, 180] : [10, 100]; const v = val(id); $(id).value = clamp((isNaN(v) ? (id === 'ang' ? 90 : 60) : v) + (e.key === 'ArrowUp' ? 1 : -1), lim[0], lim[1]); updKind(); }
+}));
+$('fire').addEventListener('click', fire);
+
+function fire() {
+  if (G.phase !== 'aim') return;
+  const a = curAngle(), p = val('pow');
+  if (isNaN(a)) { say('bad', 'Skriv vinklen som et helt tal fra <b>0</b> til <b>180</b> grader.'); $('ang').focus(); return; }
+  if (isNaN(p) || p < 10 || p > 100) { say('bad', 'Kraften skal være et tal fra <b>10</b> til <b>100</b>.'); $('pow').focus(); return; }
+  launch(onSide(G.turn), a, p);
+}
+function launch(pi, a, p) {
+  G.last[pi] = { a, p }; G.shots[pi]++;
+  G.ball = newBall(posOf(pi), a, p); G.ball.pi = pi; G.acc = 0; G.trails[pi] = [];
+  G.phase = 'fly'; setCtrls(false); updKind();
+}
+
+/* ---------- robot ---------- */
+const ROBOT = { let: { e: 12, k: .7 }, middel: { e: 8, k: .62 }, svaer: { e: 4.5, k: .55 } };
+function robotTurn(pi) {
+  say('info', `${esc(nm(pi))} regner på vinklen …`);
+  setTimeout(() => {
+    const me = posOf(pi), them = posOf(other(pi)), dir = Math.sign(them.x - me.x);
+    const sols = []; let best = null;
+    for (let f = 14; f <= 80; f += 1) {
+      const a = dir > 0 ? f : 180 - f;
+      for (let p = 22; p <= 100; p += 1) {
+        const r = simulate(me, them, a, p, G.wind);
+        if (r.type === 'hit') sols.push({ a, p });
+        else { const d = Math.abs(r.x - them.x) + Math.abs(r.y - them.y) * .5; if (!best || d < best.d) best = { a, p, d }; }
+      }
+    }
+    let s;
+    if (sols.length) {
+      if (G.aiPick) s = sols.reduce((m, q) => (Math.abs(q.a - G.aiPick.a) + Math.abs(q.p - G.aiPick.p) < Math.abs(m.a - G.aiPick.a) + Math.abs(m.p - G.aiPick.p) ? q : m));
+      else s = P(sols);
+    } else s = best || { a: dir > 0 ? 45 : 135, p: 70 };
+    G.aiPick = s;
+    const cfg = ROBOT[CFG.robot] || ROBOT.middel, err = cfg.e * Math.pow(cfg.k, G.aiN);
+    G.aiN++;
+    const a = clamp(Math.round(s.a + randn() * err), 1, 179), p = clamp(Math.round(s.p + randn() * err * .8), 10, 100);
+    const start = G.last[pi] ? G.last[pi].a : 90;
+    G.robotAim = { from: start, to: a, t0: performance.now(), p };
+    say('info', `${esc(nm(pi))} sigter …`);
+    setTimeout(() => { G.robotAim = null; launch(pi, a, p); }, 1100);
+  }, 350);
+}
+
+/* ---------- results ---------- */
+function resolve(res) {
+  const b = G.ball, pi = b.pi, opp = other(pi), me = posOf(pi), them = posOf(opp), dir = Math.sign(them.x - me.x);
+  const { a, p } = G.last[pi];
+  const who = subj(pi);
+  G.ball = null;
+  let head = `${esc(who)} skød <b>${a}°</b> (${kindOf(a)}) med kraft <b>${p}</b>.`;
+  const backward = (dir > 0 && a > 90) || (dir < 0 && a < 90);
+  if (res.type === 'hit' || res.type === 'self') {
+    const target = res.type === 'hit' ? opp : pi;
+    if (G.shield[target]) {
+      G.shield[target] = false; burst(res.x, res.y, '#5fe0d0', 26);
+      banner('SKJOLD!');
+      say('help', `${head} Klatten ramte, men ${esc(subj(target) === 'Du' ? 'dit' : nm(target) + 's')} slimskjold tog skuddet. Næste gang tæller det!`);
+      return nextTurn(1600);
+    }
+    G.slimed = target; burst(res.x, res.y, '#7ddc4a', 40); G.shake = 10;
+    const scorer = res.type === 'hit' ? pi : opp;
+    G.players[scorer].score++; if (res.type === 'hit') G.hits[pi]++;
+    hud();
+    if (res.type === 'hit') { banner('PLASK!'); say('good', `${head} <b>Fuldtræffer!</b> ${esc(nm(opp))} er dækket af grøn slim. Point til ${esc(nm(pi))}.`); }
+    else { banner('UPS!'); say('bad', `${head} Klatten faldt ned i hovedet på ${who === 'Du' ? 'dig selv' : esc(nm(pi))}! Point til ${esc(nm(opp))}. En vinkel tæt på 90° går næsten lige op.`); }
+    G.phase = 'between';
+    return setTimeout(endRound, 2300);
+  }
+  if (res.type === 'ground') { crater(res.x, res.y, 8); burst(res.x, res.y, '#7ddc4a', 14); }
+  let msg = head;
+  if (backward && a !== 90) {
+    msg += ` ${a}° peger mod <b>${a < 90 ? 'højre' : 'venstre'}</b>, men ${esc(nm(opp))} står til ${dir > 0 ? 'højre' : 'venstre'}. ${dir > 0 ? 'Brug en spids vinkel (under 90°).' : 'Brug en stump vinkel (over 90°).'}`;
+  } else if (res.type === 'out' && (res.x < 0 || res.x > W)) {
+    const far = (res.x - them.x) * dir > 0;
+    msg += far ? ' Klatten fløj helt ud over kanten. <b>For langt.</b>' : ' Klatten fløj ud til siden.';
+  } else {
+    const d = Math.round((res.x - them.x) * dir / 2);
+    if (Math.abs(d) <= 2) msg += ' Lige ved siden af!';
+    else msg += ` Klatten landede <b>${Math.abs(d)} m for ${d < 0 ? 'kort' : 'langt'}</b>.`;
+    if (d < -10 && res.y < GROUND - 8) msg += ' Den ramte en bygning på vejen.';
+  }
+  say(isRobot(pi) ? 'info' : 'help', msg);
+  nextTurn(1300);
+}
+function nextTurn(ms) { G.phase = 'wait'; setTimeout(() => { G.turn = 1 - G.turn; beginTurn(); }, ms); }
+function endRound() {
+  const win = G.players.findIndex(p => p.score >= 3);
+  if (win >= 0) return matchOver(win);
+  G.round++; G.side.reverse();
+  startRound();
+}
+function matchOver(win) {
+  G.phase = 'over';
+  const p = G.players, lose = other(win);
+  const robotWon = p[win].robot;
+  $('eTitle').textContent = robotWon ? 'Robotten vandt denne gang' : `${p[win].name} vinder slimduellen!`;
+  figTo(document.querySelector('#endP .fig'), robotWon ? MAPS.robot : MAPS.colonist, COL[win]);
+  const line = pi => `<li>${esc(p[pi].name)}: ${p[pi].score} point, ${G.hits[pi]} fuldtræffere på ${G.shots[pi]} skud</li>`;
+  $('eText').innerHTML = `<p style="margin-top:0"><b>${p[win].score} – ${p[lose].score}</b> til ${esc(p[win].name)}.</p><ul style="margin:8px 0 0;padding-left:20px">${line(0)}${line(1)}</ul>` +
+    (vsRobot() ? `<p>${robotWon ? 'Robotten har trænet længe. Prøv igen, og ret vinklen lidt ad gangen.' : 'Flot sigtet! Robotten vil have revanche.'}</p>` : `<p>I næste duel starter ${esc(p[1].name)} til venstre.</p>`);
+  openP('endP');
+}
+$('eGo').addEventListener('click', () => { closeP('endP'); if (!vsRobot()) CFG.names.reverse(), saveCfg(), fillNames(); newMatch(); });
+$('eNew').addEventListener('click', () => { closeP('endP'); openIntro(); });
+
+/* ---------- particles ---------- */
+function burst(x, y, c, n) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 80; G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, c: Math.random() < .3 ? '#d8ffb0' : c, life: .6 + Math.random() * .5 }); }
+}
+
+/* ---------- rendering ---------- */
+let T0 = performance.now(), lastT = T0;
+function frame(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  if (G.phase === 'fly' && G.ball) {
+    G.acc += dt;
+    const pi = G.ball.pi, me = posOf(pi), them = posOf(other(pi));
+    let n = 0;
+    while (G.acc >= DT && G.ball) {
+      G.acc -= DT;
+      const r = step(G.ball, G.wind, me, them);
+      if (++n % 4 === 0) G.trails[pi].push({ x: G.ball.x, y: G.ball.y });
+      if (r) { resolve({ type: r, x: G.ball.x, y: G.ball.y }); break; }
+    }
+  }
+  G.parts.forEach(q => { q.vy += 200 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; });
+  G.parts = G.parts.filter(q => q.life > 0);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
+  render(now);
+  requestAnimationFrame(frame);
+}
+function aimAngleFor(pi) {
+  if (G.phase === 'robot' && onSide(G.turn) === pi && G.robotAim) {
+    const t = clamp((performance.now() - G.robotAim.t0) / 800, 0, 1), e = t * t * (3 - 2 * t);
+    return G.robotAim.from + (G.robotAim.to - G.robotAim.from) * e;
+  }
+  if (G.phase === 'aim' && onSide(G.turn) === pi && CFG.help === 'linje') { const a = curAngle(); if (!isNaN(a)) return a; }
+  if (G.ball && G.ball.pi === pi) return G.last[pi].a;
+  if (G.last[pi]) return G.last[pi].a;
+  return 90;
+}
+function render(now) {
+  const tt = (now - T0) / 1000;
+  ctx.save();
+  if (G.shake > 0) ctx.translate(Math.round((Math.random() - .5) * G.shake) * Z, Math.round((Math.random() - .5) * G.shake) * Z);
+  ctx.drawImage(bg, 0, 0, W * Z, H * Z);
+  STARS.forEach((s, i) => { if (i % 5 === 0 && Math.sin(tt * 2 + s.p) > .6) px(s.x, s.y, 1, 1, '#ffffff'); });
+  ctx.drawImage(terr, 0, 0, W * Z, H * Z);
+  if (!G.players.length) { ctx.restore(); return; }
+  // trails (last shot of each player this round)
+  [0, 1].forEach(pi => G.trails[pi].forEach(d => px(d.x - 1, d.y - 1, 2, 2, COL[pi])));
+  // protractor for the active shooter
+  const act = onSide(G.turn);
+  if ((G.phase === 'aim' || G.phase === 'robot' || G.phase === 'fly') && (CFG.help !== 'skoen' || isRobot(act))) protractor(act);
+  else if (G.phase === 'aim' && CFG.help === 'skoen') { /* nothing: estimate */ }
+  // players
+  [0, 1].forEach(pi => drawPlayer(pi, tt));
+  // ball
+  if (G.ball) drawMap(MAPS.ball, BALLC, G.ball.x - 2, G.ball.y - 2);
+  G.parts.forEach(q => px(q.x, q.y, 2, 2, q.c));
+  // wind
+  if (G.wind) {
+    const s = Math.round(Math.abs(G.wind) / 6) + 1, x0 = W / 2, y0 = 12, d = Math.sign(G.wind);
+    text(`Vind ${d > 0 ? 'mod højre' : 'mod venstre'}`, x0, y0, 9, '#b9b3d6', 'center');
+    for (let i = 0; i < s; i++) { const ax = x0 + d * (-6 + i * 9); px(ax - 3, y0 + 9, 7, 2, '#5fe0d0'); px(ax + d * 3 - 1, y0 + 7, 2, 6, '#5fe0d0'); }
+  }
+  ctx.restore();
+}
+function text(t, x, y, size, col, align = 'left', weight = 700) {
+  ctx.font = `${weight} ${size * Z}px Outfit, system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3 * Z; ctx.strokeStyle = '#15122b'; ctx.lineJoin = 'round'; ctx.strokeText(t, x * Z, y * Z);
+  ctx.fillStyle = col; ctx.fillText(t, x * Z, y * Z);
+}
+function drawPlayer(pi, tt) {
+  const p = posOf(pi), s = sideOf(pi), flip = s === 1;
+  const map = isRobot(pi) ? MAPS.robot : MAPS.colonist;
+  // barrel
+  const a = aimAngleFor(pi), sx = p.x, sy = p.y - SH;
+  for (let i = 4; i <= 15; i++) px(sx + Math.cos(a * RAD) * i - 2, sy - Math.sin(a * RAD) * i - 2, 5, 5, '#15122b');
+  for (let i = 4; i <= 14; i++) px(sx + Math.cos(a * RAD) * i - 1, sy - Math.sin(a * RAD) * i - 1, 3, 3, i > 12 ? '#7ddc4a' : '#8f86c0');
+  drawMap(map, mapColors(COL[pi]), p.x - 11, p.y - 32, flip, 2);
+  if (G.slimed === pi) {
+    for (let i = 0; i < 26; i++) { const x = p.x - 10 + ((i * 7) % 21), y = p.y - 32 + ((i * 5) % 17); px(x, y, 3, 3, i % 3 ? '#7ddc4a' : '#3f9a2a'); }
+    px(p.x - 8, p.y - 14, 2, 5 + Math.round(2 * Math.sin(tt * 3) + 2), '#7ddc4a'); px(p.x + 6, p.y - 12, 2, 4 + Math.round(2 * Math.cos(tt * 3) + 2), '#7ddc4a');
+  }
+  if (G.shield[pi]) {
+    ctx.strokeStyle = `rgba(95,224,208,${.55 + .25 * Math.sin(tt * 4)})`; ctx.lineWidth = Z;
+    ctx.beginPath(); ctx.arc(p.x * Z, (p.y - 16) * Z, 21 * Z, 0, Math.PI * 2); ctx.stroke();
+  }
+  text(G.players[pi].name, p.x, p.y + 9, 8, COL[pi], 'center', 800);
+}
+function protractor(pi) {
+  const p = posOf(pi), cx = p.x * Z, cy = (p.y - SH) * Z, r = 46 * Z;
+  ctx.save();
+  ctx.fillStyle = 'rgba(244,241,250,.14)'; ctx.strokeStyle = 'rgba(244,241,250,.85)'; ctx.lineWidth = Z;
+  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (let d = 0; d <= 180; d += 10) {
+    const len = (d % 30 === 0 ? 6 : 3) * Z, c = Math.cos(d * RAD), s = Math.sin(d * RAD);
+    ctx.beginPath(); ctx.moveTo(cx + c * r, cy - s * r); ctx.lineTo(cx + c * (r - len), cy - s * (r - len)); ctx.stroke();
+  }
+  for (let d = 0; d <= 180; d += 30) {
+    const c = Math.cos(d * RAD), s = Math.sin(d * RAD);
+    text(String(d), (cx + c * (r + 8 * Z)) / Z, (cy - s * (r + 7 * Z)) / Z, 8, '#ffffff', 'center');
+    if (CFG.scale2 && d > 0 && d < 180) text(String(180 - d), (cx + c * (r - 12 * Z)) / Z, (cy - s * (r - 12 * Z)) / Z, 6, '#ff9ad6', 'center', 600);
+  }
+  // ghost needle: last shot
+  const l = G.last[pi];
+  const showAim = (G.phase === 'aim' && CFG.help === 'linje' && !isNaN(curAngle())) || G.phase === 'robot' || G.phase === 'fly';
+  if (l && G.phase !== 'fly') {
+    ctx.setLineDash([2 * Z, 2 * Z]); ctx.strokeStyle = COL[pi];
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(l.a * RAD) * r, cy - Math.sin(l.a * RAD) * r); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (showAim) {
+    const a = aimAngleFor(pi);
+    ctx.fillStyle = 'rgba(255,211,77,.3)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 20 * Z, 0, -a * RAD, true); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 1.5 * Z;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a * RAD) * (r + 2 * Z), cy - Math.sin(a * RAD) * (r + 2 * Z)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + r, cy); ctx.stroke();
+    text(`${Math.round(a)}°`, (cx + Math.cos(a * RAD) * 30 * Z) / Z + (a > 90 ? -7 : 7), (cy - Math.sin(a * RAD) * 30 * Z) / Z - 5, 9, '#ffd34d', 'center', 800);
+  }
+  ctx.restore();
+}
+
+/* =====================================================================
+   VINKELTJEK – one quick question per human player before a round.
+   Each generator returns { kind, draw(g), text, answer (number|string),
+   tol, choices?, explain }. Hidden level 0-3 per player.
+   ===================================================================== */
+const QW = 420, QH = 230;
+const GEN = {
+  aflaes(l) {
+    const step = l === 0 ? 10 : l === 1 ? 5 : 1;
+    let dir = R(Math.ceil(15 / step), Math.floor(165 / step)) * step;
+    const fromLeft = l === 3 && Math.random() < .5;
+    const ans = fromLeft ? 180 - dir : dir;
+    return {
+      kind: 'aflaes', text: 'Hvor mange grader er vinklen?', answer: ans, tol: l >= 2 ? 1 : 0,
+      draw: g => qProtractor(g, { needle: dir, fromLeft, two: l === 3 }),
+      explain: `Vinklen er <b>${ans}°</b>. Start ved 0° på den side, hvor vinklens ene ben ligger${fromLeft ? ' (her til venstre, så du skal bruge den indre skala)' : ''}, og tæl op til det andet ben.`,
+    };
+  },
+  type(l) {
+    const r = Math.random();
+    const lo = [20, 15, 10, 8][l];
+    const a = r < .25 ? 90 : r < .62 ? R(lo, 90 - lo) : R(90 + lo, 180 - lo);
+    const ans = a < 90 ? 'Spids' : a === 90 ? 'Ret' : 'Stump';
+    const rot = R(0, 359);
+    return {
+      kind: 'type', text: 'Hvilken slags vinkel er det?', answer: ans, choices: ['Spids', 'Ret', 'Stump'],
+      draw: g => qAngle(g, a, rot, { square: a === 90 }),
+      explain: `Vinklen er <b>${a}°</b>, altså en <b>${ans.toLowerCase()}</b> vinkel. Spids: mindre end 90°. Ret: præcis 90°. Stump: mellem 90° og 180°.`,
+    };
+  },
+  skoen(l) {
+    const gap = [40, 30, 20, 15][l];
+    let a = R(2, 34) * 5;
+    let opts = [a];
+    const cands = [a - gap, a + gap, a - 2 * gap, a + 2 * gap].filter(v => v >= 10 && v <= 170);
+    while (opts.length < 3 && cands.length) opts.push(cands.splice(Math.floor(Math.random() * cands.length), 1)[0]);
+    while (opts.length < 3) { a = 90; opts = [90, 90 - gap, 90 + gap]; }
+    opts.sort((x, y) => x - y);
+    const rot = R(0, 359);
+    return {
+      kind: 'skoen', text: 'Skøn: hvor stor er vinklen?', answer: `${a}°`, choices: opts.map(v => `${v}°`),
+      draw: g => qAngle(g, a, rot, {}),
+      explain: `Vinklen er <b>${a}°</b>. Tip: Sammenlign med en ret vinkel (90°). Er den mindre eller større? Halvdelen af en ret vinkel er 45°.`,
+    };
+  },
+  lige(l) {
+    const step = l <= 1 ? 10 : l === 2 ? 5 : 1;
+    const x = R(Math.ceil(20 / step), Math.floor(160 / step)) * step;
+    return {
+      kind: 'lige', text: 'Hvor mange grader er den ukendte vinkel?', answer: 180 - x, tol: 0,
+      draw: g => qLine(g, x),
+      explain: `En lige linje er <b>180°</b>. De to vinkler giver tilsammen 180°, så 180° − ${x}° = <b>${180 - x}°</b>.`,
+    };
+  },
+  trekant(l) {
+    const step = l === 2 ? 10 : 5;
+    let A, B; do { A = R(Math.ceil(25 / step), Math.floor(100 / step)) * step; B = R(Math.ceil(25 / step), Math.floor(100 / step)) * step; } while (A + B > 150);
+    const C = 180 - A - B;
+    return {
+      kind: 'trekant', text: 'Hvor mange grader er den ukendte vinkel i trekanten?', answer: C, tol: 0,
+      draw: g => qTri(g, A, B),
+      explain: `Vinklerne i en trekant giver tilsammen <b>180°</b>. 180° − ${A}° − ${B}° = <b>${C}°</b>.`,
+    };
+  },
+};
+const POOL = [['aflaes', 'type', 'skoen'], ['aflaes', 'type', 'skoen', 'lige'], ['aflaes', 'skoen', 'lige', 'trekant'], ['aflaes', 'skoen', 'lige', 'trekant']];
+
+function qSetup() {
+  const c = $('qc'), dpr = Math.max(1, devicePixelRatio || 1);
+  c.width = QW * dpr; c.height = QH * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, QW, QH); g.lineCap = 'round'; g.lineJoin = 'round';
+  return g;
+}
+function qProtractor(g, o) {
+  const cx = QW / 2, cy = 205, r = 175;
+  g.fillStyle = '#eef9f7'; g.strokeStyle = '#15122b'; g.lineWidth = 2;
+  g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+  for (let d = 0; d <= 180; d++) {
+    const len = d % 10 === 0 ? 13 : d % 5 === 0 ? 9 : 5, c = Math.cos(d * RAD), s = Math.sin(d * RAD);
+    g.lineWidth = d % 10 === 0 ? 1.5 : 1; g.strokeStyle = '#15122b';
+    g.beginPath(); g.moveTo(cx + c * r, cy - s * r); g.lineTo(cx + c * (r - len), cy - s * (r - len)); g.stroke();
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let d = 0; d <= 180; d += 10) {
+    const c = Math.cos(d * RAD), s = Math.sin(d * RAD);
+    g.font = '700 11px Outfit, system-ui, sans-serif'; g.fillStyle = '#15122b'; g.fillText(String(d), cx + c * (r - 23), cy - s * (r - 23));
+    if (o.two) { g.font = '600 10px Outfit, system-ui, sans-serif'; g.fillStyle = '#c2307f'; g.fillText(String(180 - d), cx + c * (r - 38), cy - s * (r - 38)); }
+  }
+  // legs
+  g.strokeStyle = '#2f78bd'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(cx, cy); g.lineTo(o.fromLeft ? cx - r - 10 : cx + r + 10, cy); g.stroke();
+  g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(o.needle * RAD) * (r + 10), cy - Math.sin(o.needle * RAD) * (r + 10)); g.stroke();
+  g.fillStyle = 'rgba(255,211,77,.45)'; g.beginPath(); g.moveTo(cx, cy);
+  if (o.fromLeft) g.arc(cx, cy, 34, Math.PI, -o.needle * RAD, false); else g.arc(cx, cy, 34, 0, -o.needle * RAD, true);
+  g.closePath(); g.fill();
+  g.fillStyle = '#15122b'; g.beginPath(); g.arc(cx, cy, 3.5, 0, Math.PI * 2); g.fill();
+}
+function qAngle(g, a, rot, o) {
+  // fit the angle in the box: vertex placed so both legs (length L) stay inside
+  const d1 = rot, d2 = rot + a;
+  const u = [[0, 0], [Math.cos(d1 * RAD), -Math.sin(d1 * RAD)], [Math.cos(d2 * RAD), -Math.sin(d2 * RAD)]];
+  const uw = Math.max(...u.map(p => p[0])) - Math.min(...u.map(p => p[0])), uh = Math.max(...u.map(p => p[1])) - Math.min(...u.map(p => p[1]));
+  const L = Math.min(170, 370 / Math.max(uw, .01), 190 / Math.max(uh, .01));
+  const pts = u.map(p => [p[0] * L, p[1] * L]);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const ox = QW / 2 - (Math.min(...xs) + Math.max(...xs)) / 2, oy = QH / 2 - (Math.min(...ys) + Math.max(...ys)) / 2;
+  const vx = ox, vy = oy;
+  g.fillStyle = 'rgba(255,211,77,.45)'; g.beginPath(); g.moveTo(vx, vy); g.arc(vx, vy, 30, -d1 * RAD, -d2 * RAD, true); g.closePath(); g.fill();
+  if (o.square) {
+    const s = 16, ux = Math.cos(d1 * RAD), uy = -Math.sin(d1 * RAD), wx = Math.cos(d2 * RAD), wy = -Math.sin(d2 * RAD);
+    g.strokeStyle = '#15122b'; g.lineWidth = 2; g.beginPath(); g.moveTo(vx + ux * s, vy + uy * s); g.lineTo(vx + ux * s + wx * s, vy + uy * s + wy * s); g.lineTo(vx + wx * s, vy + wy * s); g.stroke();
+  }
+  g.strokeStyle = '#2f78bd'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(vx + pts[1][0], vy + pts[1][1]); g.lineTo(vx, vy); g.lineTo(vx + pts[2][0], vy + pts[2][1]); g.stroke();
+  g.fillStyle = '#15122b'; g.beginPath(); g.arc(vx, vy, 3.5, 0, Math.PI * 2); g.fill();
+}
+function qLine(g, x) {
+  const cx = QW / 2, cy = 170, L = 180;
+  g.fillStyle = 'rgba(255,211,77,.45)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 34, 0, -x * RAD, true); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,122,200,.3)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 28, -x * RAD, Math.PI, true); g.closePath(); g.fill();
+  g.strokeStyle = '#2f78bd'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(cx - L, cy); g.lineTo(cx + L, cy); g.stroke();
+  g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(x * RAD) * 150, cy - Math.sin(x * RAD) * 150); g.stroke();
+  g.fillStyle = '#15122b'; g.beginPath(); g.arc(cx, cy, 3.5, 0, Math.PI * 2); g.fill();
+  g.font = '800 18px Outfit, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const m1 = x / 2, m2 = (x + 180) / 2;
+  g.fillText(`${x}°`, cx + Math.cos(m1 * RAD) * 62, cy - Math.sin(m1 * RAD) * 62);
+  g.fillStyle = '#c2307f'; g.fillText('?', cx + Math.cos(m2 * RAD) * 58, cy - Math.sin(m2 * RAD) * 58);
+}
+function qTri(g, A, B) {
+  const C = 180 - A - B, base = 1;
+  const d = base * Math.sin(B * RAD) / Math.sin((A + B) * RAD);
+  let pts = [[0, 0], [base, 0], [Math.cos(A * RAD) * d, Math.sin(A * RAD) * d]];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys);
+  const sc = Math.min(340 / w, 180 / h), ox = QW / 2 - (Math.min(...xs) + w / 2) * sc, oy = QH / 2 + h * sc / 2;
+  pts = pts.map(p => [ox + p[0] * sc, oy - p[1] * sc]);
+  g.fillStyle = '#eef9f7'; g.strokeStyle = '#2f78bd'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(...pts[0]); g.lineTo(...pts[1]); g.lineTo(...pts[2]); g.closePath(); g.fill(); g.stroke();
+  const lab = (i, t, col) => {
+    const p = pts[i], q = pts[(i + 1) % 3], s = pts[(i + 2) % 3];
+    const mx = (q[0] + s[0]) / 2 - p[0], my = (q[1] + s[1]) / 2 - p[1], m = Math.hypot(mx, my);
+    g.fillStyle = col; g.font = '800 17px Outfit, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t, p[0] + mx / m * 30, p[1] + my / m * 30);
+  };
+  lab(0, `${A}°`, '#15122b'); lab(1, `${B}°`, '#15122b'); lab(2, '?', '#c2307f');
+}
+
+let quizQueue = [], quizDone = null, curQ = null, curQp = 0;
+function runQuizzes(list, done) { quizQueue = list.slice(); quizDone = done; G.phase = 'quiz'; setCtrls(false); nextQuiz(); }
+function nextQuiz() {
+  if (!quizQueue.length) { closeP('quiz'); const d = quizDone; quizDone = null; return d && d(); }
+  curQp = quizQueue.shift();
+  const pl = G.players[curQp], lvl = pl.q.lvl;
+  const kind = P(POOL[lvl]);
+  curQ = GEN[kind](lvl);
+  $('qTitle').textContent = `Vinkeltjek · ${pl.name}`;
+  $('qIntro').innerHTML = `${vsRobot() ? 'Svar' : esc(pl.name) + ', svar'} rigtigt, så får ${vsRobot() ? 'din' : 'din'} dragt et <b>slimskjold</b>, der tager ét skud i næste runde.`;
+  const g = qSetup(); curQ.draw(g);
+  $('qText').textContent = curQ.text;
+  const box = $('qAns'); box.innerHTML = '';
+  if (curQ.choices) {
+    curQ.choices.forEach(ch => { const b = document.createElement('button'); b.className = 'choice'; b.textContent = ch; b.addEventListener('click', () => answer(ch, b)); box.appendChild(b); });
+  } else {
+    box.innerHTML = `<span class="inp"><input id="qIn" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Dit svar i grader"><b>°</b></span><button class="btn small" id="qOk">Tjek</button>`;
+    const inp = $('qIn');
+    $('qOk').addEventListener('click', () => answer(inp.value.trim()));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); answer(inp.value.trim()); } });
+  }
+  $('qfb').hidden = true; $('qGo').hidden = true;
+  openP('quiz');
+  setTimeout(() => { const f = $('qIn') || box.querySelector('button'); f && f.focus(); }, 30);
+}
+function answer(v, btn) {
+  if (!curQ || curQ.answered) return;
+  let ok;
+  if (curQ.choices) ok = v === curQ.answer;
+  else { if (!/^\d{1,3}$/.test(v)) { const f = $('qfb'); f.hidden = false; f.className = 'fb bad'; f.innerHTML = 'Skriv dit svar som et helt tal.'; return; } ok = Math.abs(+v - curQ.answer) <= (curQ.tol || 0); }
+  curQ.answered = true;
+  const pl = G.players[curQp];
+  if (ok) { pl.q.streak = Math.max(0, pl.q.streak) + 1; if (pl.q.streak >= 2 && pl.q.lvl < 3) { pl.q.lvl++; pl.q.streak = 0; } }
+  else { pl.q.streak = Math.min(0, pl.q.streak) - 1; if (pl.q.streak <= -2 && pl.q.lvl > 0) { pl.q.lvl--; pl.q.streak = 0; } }
+  G.shield[curQp] = ok;
+  document.querySelectorAll('#qAns button, #qAns input').forEach(e => e.disabled = true);
+  if (curQ.choices) document.querySelectorAll('#qAns .choice').forEach(b => { if (b.textContent === curQ.answer) b.classList.add('right'); else if (b === btn) b.classList.add('wrongc'); });
+  const f = $('qfb'); f.hidden = false;
+  f.className = ok ? 'fb good' : 'fb bad';
+  f.innerHTML = ok ? `<b>Rigtigt!</b> ${curQ.explain} Slimskjoldet er klar.` : `<b>Ikke helt.</b> ${curQ.explain}`;
+  $('qGo').hidden = false; $('qGo').focus();
+}
+$('qGo').addEventListener('click', () => nextQuiz());
+
+/* ---------- panels ---------- */
+let lastFocus = null;
+function openP(id) { lastFocus = document.activeElement; $(id).hidden = false; }
+function closeP(id) { $(id).hidden = true; }
+function fillNames() { $('n1').value = CFG.names[0] || ''; $('n2').value = CFG.names[1] || ''; }
+function setMode(m) {
+  CFG.mode = m; $('mRobot').setAttribute('aria-pressed', m === 'robot'); $('mTwo').setAttribute('aria-pressed', m === 'two');
+  $('n2row').hidden = m !== 'two'; $('n1').placeholder = m === 'two' ? 'Spiller 1\'s navn' : 'Dit navn';
+}
+function openIntro() { G.phase = 'intro'; setCtrls(false); fillNames(); setMode(CFG.mode); openP('intro'); setTimeout(() => $('n1').focus(), 30); }
+$('mRobot').addEventListener('click', () => setMode('robot'));
+$('mTwo').addEventListener('click', () => setMode('two'));
+$('inGo').addEventListener('click', () => { CFG.names = [$('n1').value.trim(), $('n2').value.trim()]; saveCfg(); closeP('intro'); newMatch(); });
+['n1', 'n2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('inGo').click(); }));
+
+let pausedPhase = null;
+function teachOpen() {
+  document.querySelectorAll('input[name=help]').forEach(r => r.checked = r.value === CFG.help);
+  document.querySelectorAll('input[name=robot]').forEach(r => r.checked = r.value === CFG.robot);
+  $('oScale').checked = CFG.scale2; $('oQuiz').checked = CFG.quiz; $('oWind').checked = CFG.wind;
+  openP('teach');
+}
+function teachSave() {
+  const h = document.querySelector('input[name=help]:checked'); if (h) CFG.help = h.value;
+  const r = document.querySelector('input[name=robot]:checked'); if (r) CFG.robot = r.value;
+  CFG.scale2 = $('oScale').checked; CFG.quiz = $('oQuiz').checked; CFG.wind = $('oWind').checked;
+  saveCfg(); closeP('teach'); updKind();
+}
+$('tBtn').addEventListener('click', teachOpen);
+$('tOk').addEventListener('click', teachSave);
+$('tClose').addEventListener('click', () => closeP('teach'));
+$('tReset').addEventListener('click', () => { const n = CFG.names, m = CFG.mode; CFG = Object.assign({}, DEF, { names: n, mode: m }); saveCfg(); teachOpen(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('teach').hidden) closeP('teach'); });
+
+/* ---------- boot ---------- */
+document.querySelectorAll('#intro .fig').forEach(c => figTo(c, MAPS.colonist, COL[0]));
+genBg(); genCity(); resize();
+setCtrls(false);
+openIntro();
+requestAnimationFrame(frame);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
+</script>
+</body>
+</html>
