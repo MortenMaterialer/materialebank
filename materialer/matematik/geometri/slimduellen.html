@@ -253,6 +253,8 @@ footer { margin-top: 18px; display: flex; justify-content: space-between; gap: 1
 </div>
 
 <script>
+// Planeten Nova: krystaller, der tjenes her, sendes også til koloniens fælles krystalkonto, når spillet er åbnet fra planeten.
+function novaKonto(n) { try { if (n > 0 && window.parent !== window) window.parent.postMessage({ nova: 'krystaller', antal: n }, '*'); } catch (e) {} }
 /* =====================================================================
    SLIMDUELLEN – vinkler, 6. klasse (Kolonien Nova).
    Two players on rooftops shoot slime at each other. Angle is typed in
@@ -604,7 +606,7 @@ function resolve(res) {
     }
     G.slimed = target; burst(res.x, res.y, '#7ddc4a', 40); G.shake = 10;
     const scorer = res.type === 'hit' ? pi : opp;
-    G.players[scorer].score++; if (res.type === 'hit') G.hits[pi]++;
+    G.players[scorer].score++; if (res.type === 'hit') { G.hits[pi]++; if (!isRobot(pi)) novaKonto(5); }
     hud();
     if (res.type === 'hit') { banner('PLASK!'); say('good', `${head} <b>Fuldtræffer!</b> ${esc(nm(opp))} er dækket af grøn slim. Point til ${esc(nm(pi))}.`); }
     else { banner('UPS!'); say('bad', `${head} Klatten faldt ned i hovedet på ${who === 'Du' ? 'dig selv' : esc(nm(pi))}! Point til ${esc(nm(opp))}. En vinkel tæt på 90° går næsten lige op.`); }
@@ -636,7 +638,7 @@ function endRound() {
 }
 function matchOver(win) {
   G.phase = 'over';
-  const p = G.players, lose = other(win);
+  const p = G.players, lose = other(win); if (!p[win].robot) novaKonto(10);
   const robotWon = p[win].robot;
   $('eTitle').textContent = robotWon ? 'Robotten vandt denne gang' : `${p[win].name} vinder slimduellen!`;
   figTo(document.querySelector('#endP .fig'), robotWon ? MAPS.robot : MAPS.colonist, COL[win]);
@@ -948,7 +950,7 @@ function answer(v, btn) {
   const pl = G.players[curQp];
   if (ok) { pl.q.streak = Math.max(0, pl.q.streak) + 1; if (pl.q.streak >= 2 && pl.q.lvl < 3) { pl.q.lvl++; pl.q.streak = 0; } }
   else { pl.q.streak = Math.min(0, pl.q.streak) - 1; if (pl.q.streak <= -2 && pl.q.lvl > 0) { pl.q.lvl--; pl.q.streak = 0; } }
-  G.shield[curQp] = ok;
+  G.shield[curQp] = ok; if (ok && !pl.robot) novaKonto(4);
   document.querySelectorAll('#qAns button, #qAns input').forEach(e => e.disabled = true);
   if (curQ.choices) document.querySelectorAll('#qAns .choice').forEach(b => { if (b.textContent === curQ.answer) b.classList.add('right'); else if (b === btn) b.classList.add('wrongc'); });
   const f = $('qfb'); f.hidden = false;

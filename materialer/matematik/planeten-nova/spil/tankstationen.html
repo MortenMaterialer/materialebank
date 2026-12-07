@@ -330,6 +330,13 @@ function record(shape, ok) {
 }
 
 /* ---------------- sprites ---------------- */
+// Planeten Nova: krystaller, der tjenes her, sendes også til koloniens fælles krystalkonto, når spillet er åbnet fra planeten.
+// Åbnet fra planeten viser krystaltælleren koloniens konto, så tælleren og kontoen altid passer sammen.
+let NOVA = null;
+function novaKonto(n) { try { if (n && window.parent !== window) { window.parent.postMessage({ nova: 'krystaller', antal: n }, '*'); if (NOVA !== null) NOVA += n; } } catch (e) {} }
+const crys = () => NOVA !== null ? NOVA : S.crys;
+addEventListener('message', e => { const d = e.data; if (e.source === window.parent && window.parent !== window && d && d.nova === 'saldo') { NOVA = d.kr; try { hud(); } catch (er) {} } });
+try { if (window.parent !== window) window.parent.postMessage({ nova: 'hej' }, '*'); } catch (e) {}
 const SPR = {"laerer":{"w":18,"h":44,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAsCAYAAABovuiKAAABvUlEQVR42mNkwAG0VZX/o4tdvX2XEZd6RmIMIMZAJlINwaWOiVRDcKlnYqASYEEXONoUA2db1y3BEEMWxxrY2qrK/9E14APWdUtQAp2RgYGB4WZ32v+gWXsZPnzjQ42dHj9EmJRsQpET4PrEsC7NmUG9dBYjiteONsUwaJdsYnjy5BwDAwMDg4yMEYZmZLmjTTEML588xx1GDAwMDMqq+gwMDMxYXQSTwxlGH5bX/0fWADPk5ZPnDOIykgzY5AQiGxmJDmxkg/AFNhOhaMVlCN7oR09PR1cfQGgOdcAwACP6ycki6AYxEVNEEFMCMBFb3hBSx0izgg0ZwNIWepoh2qBvr8/DDdCxjGe4cnwhXI5L1BCrHiZ0A5ANQTaMkBombK4gBqCrp1oJiWLQ8yc3idaIrpY2LhpcBv3as4FB+MZ1osLp+ZObDMI3rqMkWIyi1jW0Datm5LTEwMDAcK45EH/KVlLRIyo93btziXFgAltCUmaQRf+xw9sY0cNjiCXIUYOIN4iYBIhNDYZBL54/IWgQNjXw3C8tbfifgYGB4ed37Jp/fkdtXMHUP316nhGe+7nVHUIpCZ+vNw+sBgAYpsZCbyk5GgAAAABJRU5ErkJggg=="]},"krystal-blaa":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR42mNgQALxDy78Z8AG4h9c+L//x4f/yAqYGHCA+AcX/jNhMyr+wYX/CRIKEJ37f3zAahdWYxMkFBgWvHjAwCgtbfgfl70AFqoeqJzBKQcAAAAASUVORK5CYII="]},"robot":{"w":7,"h":9,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAX0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTDNi8geFaLUUHY3TF1+4fOAsAZsQfUv0d1IsAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAZ0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTOL0A47MwMDAw8LPxm/ArOhgjyZs8ZWBgAABl3R1pvgkFywAAAABJRU5ErkJggg=="]}};
 const IMG = {};
 const ready = Promise.all(Object.entries(SPR).map(([n, s]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.src = s.f[0]; })));
@@ -352,7 +359,7 @@ const $ = id => document.getElementById(id);
 let T = null, fbAct = null;
 function say(kind, html, btn, act) { $('fb').className = 'fb ' + kind; $('fbT').innerHTML = html; $('fbBtn').hidden = !btn; if (btn) $('fbBtn').textContent = btn; fbAct = act; }
 $('fbBtn').onclick = () => fbAct && fbAct();
-function hud() { $('sTank').textContent = S.tank; $('sCrys').textContent = S.crys; }
+function hud() { $('sTank').textContent = S.tank; $('sCrys').textContent = crys(); }
 let lastShape = null;
 function pickShape() {
   if (S.opt.fig !== 'begge') return S.opt.fig;
@@ -477,7 +484,7 @@ function finishTank(first) {
   T.done = true;
   const gain = T.firstOk ? 10 : T.tries <= 1 ? 5 : 2;
   record(T.shape, T.firstOk);
-  S.crys += gain; S.vagt.got += gain; if (T.firstOk) S.vagt.perf++; save(); hud();
+  S.crys += gain; novaKonto(gain); S.vagt.got += gain; if (T.firstOk) S.vagt.perf++; save(); hud();
   scene.full = true; draw();
   const nav = LIQ[T.liq].navn;
   let html = T.firstOk ? `Præcis! ${nav[0].toUpperCase() + nav.slice(1)} er helt fuld med ${fmt(T.V)} ${UNIT3[T.ans]}. +${gain} krystaller.`
