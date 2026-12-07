@@ -236,7 +236,7 @@ const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
 const lcm = (a, b) => a / gcd(a, b) * b;
 const FR = (n, d) => d === 1 ? `${n}` : `<span class="fr"><i>${n}</i><i>${d}</i></span>`;
 const RF = (n, d) => { const g = gcd(n, d); return FR(n / g, d / g); };
-const BONUS = 10;
+const BONUS = 3;
 
 // Small crates (1/8 or less) are flat: half as high, twice as long. Tall crates use both layers of the hold,
 // a flat crate uses 2k of one layer. A load fits when the flat crates can be shared between the two layers.
@@ -285,7 +285,7 @@ function makeTrip(l) {
     if (new Set(cr.map(c => c.d)).size < 3) continue;
     const nf = cr.filter(c => c.flat).length; if (nf < 2 || nf > 4) continue;
     const L = cr.reduce((m, c) => lcm(m, c.d), 1); if (L > 60) continue;
-    cr.forEach(c => { c.k = c.a * L / c.d; c.v = Math.max(3, Math.round(c.k / L * R(30, 70))); });
+    cr.forEach(c => { c.k = c.a * L / c.d; c.v = Math.max(1, Math.round(c.k / L * R(8, 18))); });
     const tot = cr.reduce((s, c) => s + c.k, 0);
     if (tot < L * 1.2 || tot > L * 2.4) continue;
     // there must be a way to fill the hold exactly
@@ -314,6 +314,13 @@ function record(ok) {
 const BASES = ['Base Ceres', 'Krystalminen', 'Isbjerg-stationen', 'Den røde ørken', 'Måne-terminalen', 'Drivhus-kuplen', 'Radarhøjderne', 'Søbasen'];
 
 /* ---------------- sprites ---------------- */
+// Planeten Nova: krystaller, der tjenes her, sendes også til koloniens fælles krystalkonto, når spillet er åbnet fra planeten.
+// Åbnet fra planeten viser krystaltælleren koloniens konto, så tælleren og kontoen altid passer sammen.
+let NOVA = null;
+function novaKonto(n) { try { if (n && window.parent !== window) { window.parent.postMessage({ nova: 'krystaller', antal: n }, '*'); if (NOVA !== null) NOVA += n; } } catch (e) {} }
+const crys = () => NOVA !== null ? NOVA : S.crys;
+addEventListener('message', e => { const d = e.data; if (e.source === window.parent && window.parent !== window && d && d.nova === 'saldo') { NOVA = d.kr; try { hud(); } catch (er) {} } });
+try { if (window.parent !== window) window.parent.postMessage({ nova: 'hej' }, '*'); } catch (e) {}
 const SPR = {"laerer":{"w":18,"h":44,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAsCAYAAABovuiKAAABvUlEQVR42mNkwAG0VZX/o4tdvX2XEZd6RmIMIMZAJlINwaWOiVRDcKlnYqASYEEXONoUA2db1y3BEEMWxxrY2qrK/9E14APWdUtQAp2RgYGB4WZ32v+gWXsZPnzjQ42dHj9EmJRsQpET4PrEsC7NmUG9dBYjiteONsUwaJdsYnjy5BwDAwMDg4yMEYZmZLmjTTEML588xx1GDAwMDMqq+gwMDMxYXQSTwxlGH5bX/0fWADPk5ZPnDOIykgzY5AQiGxmJDmxkg/AFNhOhaMVlCN7oR09PR1cfQGgOdcAwACP6ycki6AYxEVNEEFMCMBFb3hBSx0izgg0ZwNIWepoh2qBvr8/DDdCxjGe4cnwhXI5L1BCrHiZ0A5ANQTaMkBombK4gBqCrp1oJiWLQ8yc3idaIrpY2LhpcBv3as4FB+MZ1osLp+ZObDMI3rqMkWIyi1jW0Datm5LTEwMDAcK45EH/KVlLRIyo93btziXFgAltCUmaQRf+xw9sY0cNjiCXIUYOIN4iYBIhNDYZBL54/IWgQNjXw3C8tbfifgYGB4ed37Jp/fkdtXMHUP316nhGe+7nVHUIpCZ+vNw+sBgAYpsZCbyk5GgAAAABJRU5ErkJggg=="]},"raket":{"w":28,"h":58,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAA6CAYAAACj+Dm/AAABgUlEQVR42mNgGAWDAUhLG/6Xljb8T45eFnIs22chycDAwMDgdILh/9On5xlJ0c9E79BhItd3DAwMDPssJBlIDVomci0j19LBGaS4fEeOLwefDwn5jlRf0t2HjIR8d+fmboKGXDp3BM4OimxkwFcYDO6MP7wsJDb+GBgYGPSMbODsdcvr8aZWkmsLFXVXFD6xjiLLQhV1V4aUo+fQxIxIspSJVMsa5FHFU46ew/A1VRNNw8PRbEElC+/c3M0wx9oIQ3yONWmJhqRUeufmbgYVdSP6ZQtyLBhNNKMWUgzwplKLloskGMU7BH14okafaINQGlKLh0qieRQfx/AoPo4kAwUmzsLbKB4cPiS2eU9O03/gfUgN3+Hz5cD6kJq+w+XLgfMhLXyHzZcD2yHF1wkJjAnDa9D6JavwysM6qSzYBLFlFWJcT8ww2MBWT+g+IXXgjhhzWJAV6RupoOv9//TpecanT88zrl/C8J+Y4MRnDkkNYXJ9O9pMHH4WMtI7W9AdAAAkb6G1FvtHlgAAAABJRU5ErkJggg=="]},"krystal-blaa":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR42mNgQALxDy78Z8AG4h9c+L//x4f/yAqYGHCA+AcX/jNhMyr+wYX/CRIKEJ37f3zAahdWYxMkFBgWvHjAwCgtbfgfl70AFqoeqJzBKQcAAAAASUVORK5CYII="]},"krystal-pink":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAARUlEQVR42nWNIQEAIBDEDmpgKUAaunwjmrzFE4EOQ2AQz/TdJj1gjiIwh7l5B1kfMCdHKsxRr/fJ3GEr1vYqjaVUSuPXPaYlHuGz34ClAAAAAElFTkSuQmCC"]},"rover":{"w":17,"h":10,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAKCAYAAABSfLWiAAAAkElEQVR42mNgQAM3g73+M5AIWNAFJqvYMkhLP8dq0NOn5xmxiaMISksb/k85eg5DUSbfNwYGBgYGY10brAYxIhtw9vIRgk431rXBcBUjzICrhX9JCgftfma4QfAw+ZF0nLTQ7LfB7p3AEHcGBgYGhvVrdjI8fXqekVgxlNi5d+8uhoXEiqHEjrS04X9yxCgGAAzfRkvpcu6+AAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAKCAYAAABSfLWiAAAAjklEQVR42mNgoAX4f9n3P6l6WNAFcpdYMUhLP8Fq0NOn5xmxiaMISksb/k85eg5DUSbfNwYGBgYGY10brAYxIhtw9vIRgk431rXBcBUjzICrhX9JCgftfma4QfAw+ZF0nLTQ7LfB7p3AEHcGBgYGhvVrdjI8fXqekVgxlNi5d+8uhoXEiqHEjrS04X9SxQBXSEdI0ESV0AAAAABJRU5ErkJggg=="]},"robot":{"w":7,"h":9,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAX0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTDNi8geFaLUUHY3TF1+4fOAsAZsQfUv0d1IsAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAZ0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTOL0A47MwMDAw8LPxm/ArOhgjyZs8ZWBgAABl3R1pvgkFywAAAABJRU5ErkJggg=="]},"sten":{"w":10,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAHCAYAAAAxrNxjAAAAX0lEQVR42mNgIBIwwhhd9Qv+I0s8ffqCgYGBgWHinApGBgYGBsb8lI7/0tISDAwMDAy6ugYMly9fwFDMwMDAwIRsCrIidMCErhObaQwMDAwsuCRweiY/peM/NgUwzwAAEAkd8jpNsu8AAAAASUVORK5CYII="]},"plante":{"w":9,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAHCAYAAADam2dgAAAATUlEQVR42mNggIL/VSf+MyABdD7D/6oT//9ffPMfJoHOhwP9HQv+4+IzMaABDN3oQH/Hgv//L775j24qVoXoYozIHGlpQ7iCp0/Pw+UAPAMyk4QvakwAAAAASUVORK5CYII="]}};
 const IMG = {};
 const ready = Promise.all(Object.entries(SPR).map(([n, s]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.src = s.f[0]; })));
@@ -337,7 +344,7 @@ const $ = id => document.getElementById(id);
 let T = null, fbAct = null;
 function say(kind, html, btn, act) { $('fb').className = 'fb ' + kind; $('fbT').innerHTML = html; $('fbBtn').hidden = !btn; if (btn) $('fbBtn').textContent = btn; fbAct = act; }
 $('fbBtn').onclick = () => fbAct && fbAct();
-function hud() { $('sTrip').textContent = S.trip; $('sCrys').textContent = S.crys; }
+function hud() { $('sTrip').textContent = S.trip; $('sCrys').textContent = crys(); }
 const loaded = () => T.order.map(i => T.cr[i]);
 const sumK = () => loaded().reduce((s, c) => s + c.k, 0);
 const wid = c => c.flat ? 2 * c.k : c.k;   // length in the hold (units of L)
@@ -503,7 +510,7 @@ function launch() {
   const ch = loaded(), L = T.L, s = sumK(), full = s === L;
   const val = ch.reduce((a, c) => a + c.v, 0) + (full ? BONUS : 0);
   record(T.firstOk);
-  S.crys += val; S.route.got += val; S.route.max += T.best.v; save(); hud();
+  S.crys += val; novaKonto(val); S.route.got += val; S.route.max += T.best.v; save(); hud();
   $('holdInfo').innerHTML = full ? 'Helt fyldt!' : `Ledig plads: ${RF(L - s, L)}`;
   setTimeout(() => $('ship').classList.add('up'), 700);
   const bestSet = T.cr.filter((c, i) => T.best.set >> i & 1);
