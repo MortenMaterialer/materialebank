@@ -114,6 +114,16 @@ main { padding-block: 16px 40px; }
 .card p { margin: 6px 0 0; }
 .card b { font-weight: 800; }
 #fb { margin-top: 14px; }
+/* the drive view: a top-down map of the colony with the tanker truck */
+.map { position: relative; background: #9a82c0; border: 4px solid var(--space); box-shadow: 6px 6px 0 rgba(21,18,43,.3); }
+#map { display: block; width: 100%; aspect-ratio: 960 / 576; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+#map:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.underbar { display: flex; gap: 12px 18px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.lad { display: flex; align-items: center; gap: 10px; background: var(--white); border: 3px solid var(--space); box-shadow: 4px 4px 0 var(--space); padding: 6px 12px; font-weight: 700; }
+.lad canvas { width: 44px; height: 30px; }
+.keys { color: var(--muted); font-size: 15px; flex: 1; min-width: 220px; }
+.keys kbd { font: 700 13px var(--body); border: 2px solid var(--space); border-bottom-width: 3px; padding: 0 5px; background: var(--white); }
+#dToast { margin-top: 14px; }
 .comp .fb { margin-left: -4px; margin-right: -4px; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .seg button { border: 3px solid var(--space); background: var(--white); padding: 4px 10px; font-weight: 600; }
@@ -129,7 +139,7 @@ main { padding-block: 16px 40px; }
   <div class="wrap">
     <div><div class="kick">Kolonien Nova · Rumfang</div><h1>Tankstationen</h1></div>
     <div class="stats">
-      <div class="stat"><span>Tank</span><span id="sTank">1</span><span>/ 8</span></div>
+      <div class="stat"><span>Levering</span><span id="sTank">1</span><span>/ 8</span></div>
       <div class="stat" title="Krystaller"><canvas id="cIcon" width="7" height="7" aria-hidden="true"></canvas><span id="sCrys">0</span></div>
     </div>
   </div>
@@ -141,6 +151,17 @@ main { padding-block: 16px 40px; }
     <div class="bubble"><div class="k" id="oKick">Ordre</div><div class="o" id="oText">…</div><div class="b" id="oSub"></div></div>
   </div>
 
+  <section id="driveV">
+    <div class="map"><canvas id="map" tabindex="0" aria-label="Kort over kolonien. Styr tankbilen med piletasterne, eller klik der, hvor den skal køre hen."></canvas></div>
+    <div class="underbar">
+      <div class="lad"><canvas id="ladC" width="44" height="30" aria-hidden="true"></canvas><span id="ladT">Tom tank</span></div>
+      <div class="keys">Bilen kører kun på vejene. Styr med <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> eller <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, eller klik på kortet, hvor bilen skal køre hen.</div>
+      <button class="btn small ghost" id="autoBtn">Kør selv til målet</button>
+    </div>
+    <div class="fb info" id="dToast"><div class="t" id="dToastT">…</div></div>
+  </section>
+
+  <section id="pumpV" hidden>
   <div class="yard">
     <canvas id="scene" aria-hidden="true"></canvas>
     <p class="sr" id="sceneTxt" aria-live="polite"></p>
@@ -173,6 +194,7 @@ main { padding-block: 16px 40px; }
       <p id="fLiter"><b>Liter:</b> 1 dm³ = 1 liter · 1 m³ = 1000 liter · 1000 cm³ = 1 liter</p>
     </div>
   </div>
+  </section>
 
   <footer><span>Krystaller og rekord gemmes i denne browser på denne computer. Brug gerne lommeregner og kladdepapir.</span><button class="linkbtn" id="tBtn">Til læreren</button></footer>
 </main>
@@ -181,10 +203,11 @@ main { padding-block: 16px 40px; }
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inT">
     <div class="bar"><span id="inT">Kaptajnens log: tankstationen</span></div>
     <div class="body"><canvas class="fig" width="18" height="44" aria-hidden="true"></canvas><div>
-      <p style="margin-top:0">Kolonien skal bruge vand, ilt og brændstof, og I har vagten på tankstationen.</p>
-      <p>Hver tank skal fyldes <b>helt op</b>. Pumpen er gammel og stopper ikke af sig selv, så I skal selv regne ud, hvor meget tanken kan rumme. Det er tankens <b>rumfang</b>.</p>
-      <p>Aflæs målene på tanken, regn rumfanget ud, skriv det i pumpecomputeren, og træk i håndtaget. Pumper I for meget, løber tanken over. Pumper I for lidt, bliver den ikke fuld.</p>
-      <p>Læg mærke til, om pumpen måler i cm³, m³ eller liter. Brug gerne lommeregner.</p>
+      <p style="margin-top:0">I kører koloniens tankbil. Kolonien skal bruge vand, ilt, brændstof og slim.</p>
+      <p>Kør tankbilen hen til den rigtige pumpe på tankstationen. Tanken skal fyldes <b>helt op</b>, men pumpen stopper ikke af sig selv. I skal selv regne ud, hvor meget tanken kan rumme. Det er tankens <b>rumfang</b>.</p>
+      <p>Pumper I for meget, løber tanken over. Pumper I for lidt, bliver den ikke fuld. Når tanken er fuld, kører I den ud til den, der har bestilt. Der stiller I tanken og får en ny, tom tank på ladet.</p>
+      <p>Bilen kan kun køre på vejene, og hver køretur har en tidsgrænse. Når I når frem til tiden, får I ekstra krystaller. Regnetiden ved pumpen tæller ikke med.</p>
+      <p>Styr med piletasterne eller W, A, S, D, eller klik på kortet, hvor bilen skal køre hen. Brug gerne lommeregner.</p>
     </div></div>
     <div class="act"><button class="btn" id="inGo">Start vagten</button></div>
   </div>
@@ -203,10 +226,12 @@ main { padding-block: 16px 40px; }
     <div class="bar"><span id="tT">Til læreren</span><button id="tClose" aria-label="Luk">✕</button></div>
     <div class="body"><div>
       <p style="margin-top:0"><b>Mål:</b> Jeg kan beregne rumfanget af kasser og cylindre. Jeg kan bruge radius og diameter. Jeg kan omregne mellem rumfangsenheder og liter.</p>
-      <p>Eleven aflæser tankens mål, regner rumfanget ud og pumper netop den mængde. Et forkert svar ses med det samme: tanken løber over eller bliver ikke fuld, og eleven får et tip, der passer til fejlen (fx diameter brugt som radius, glemt højden, glemt at omregne til liter). Efter to forkerte forsøg viser pumpecomputeren hele udregningen. π = 3,14. Svaret skal være præcist. Et svar afrundet korrekt til det antal decimaler, eleven skriver (mindst én), godkendes, og det samme gør svar regnet med lommeregnerens π. 113,04 kan altså skrives som 113,04 eller 113,0, men ikke 113,4.</p>
-      <p>Sværhedsgraden følger eleven for kasser og cylindre hver for sig, uden at eleven kan se det: fra små hele tal og radius, over diameter og større tal, til omregning til liter, decimaltal og blandede enheder (fx m og cm i samme tank). En vagt er 8 tanke.</p>
+      <p>Eleven kører en tankbil rundt i kolonien (piletaster, W A S D eller klik på kortet). En ordre siger, hvad der skal hentes, og hvem der skal have det. Ved pumpen aflæser eleven tankens mål, regner rumfanget ud og pumper netop den mængde. Et forkert svar ses med det samme: tanken løber over eller bliver ikke fuld, og eleven får et tip, der passer til fejlen (fx diameter brugt som radius, glemt højden, glemt at omregne til liter). Efter to forkerte forsøg viser pumpecomputeren hele udregningen. π = 3,14. Svaret skal være præcist. Et svar afrundet korrekt til det antal decimaler, eleven skriver (mindst én), godkendes, og det samme gør svar regnet med lommeregnerens π. 113,04 kan altså skrives som 113,04 eller 113,0, men ikke 113,4.</p>
+      <p>Sværhedsgraden følger eleven for kasser og cylindre hver for sig, uden at eleven kan se det: fra små hele tal og radius, over diameter og større tal, til omregning til liter, decimaltal og blandede enheder (fx m og cm i samme tank). En vagt er 8 leveringer. Hver levering giver en ny tank med en ny form. Bilen kan kun køre på vejene. Hver køretur (til pumpen og ud til kunden) har en tidsgrænse, der passer til vejens længde. Når eleven når frem til tiden, giver det 2 krystaller ekstra. Går tiden, kan eleven stadig køre færdig, men uden bonus. Regnetiden ved pumpen tæller ikke med. Knappen "Kør selv til målet" lader bilen køre af sig selv ad vejene, hvis styringen driller.</p>
       <h3>Figurer</h3>
       <div class="seg" id="oFig"><button data-v="begge">Kasser og cylindre</button><button data-v="kasse">Kun kasser</button><button data-v="cyl">Kun cylindre</button></div>
+      <h3>Tid til at køre</h3>
+      <div class="seg" id="oTid"><button data-v="normal">Normal tid</button><button data-v="ekstra">Ekstra tid</button><button data-v="ingen">Uden tid</button></div>
       <label class="opt"><input type="checkbox" id="oLiter"><span>Omregning til liter (fra de svære opgaver)</span></label>
       <label class="opt"><input type="checkbox" id="oG"><span>Grundfladen først i alle opgaver (ekstra støtte). Ellers kun i de letteste.</span></label>
       <label class="opt"><input type="checkbox" id="oCard"><span>Vis huskekortet med formlerne</span></label>
@@ -330,7 +355,7 @@ function right(x, typed, v, pi) {
 /* ---------------- state ---------------- */
 const KEY = 'tankstationen-v1';
 const LV = () => ({ l: 0, st: 0, mi: 0 });
-const DEF = () => ({ crys: 0, tank: 1, vagt: { perf: 0, got: 0 }, lvl: { kasse: LV(), cyl: LV() }, rec: null, seen: false, opt: { fig: 'begge', liter: true, G: false, card: true } });
+const DEF = () => ({ crys: 0, tank: 1, vagt: { perf: 0, got: 0 }, lvl: { kasse: LV(), cyl: LV() }, rec: null, seen: false, opt: { fig: 'begge', liter: true, G: false, card: true, tid: 'normal' } });
 let S = DEF();
 try { const o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; S = Object.assign(DEF(), o); S.opt = Object.assign(DEF().opt, o.opt || {}); S.lvl = Object.assign(DEF().lvl, o.lvl || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -348,7 +373,7 @@ function novaKonto(n) { try { if (n && window.parent !== window) { window.parent
 const crys = () => NOVA !== null ? NOVA : S.crys;
 addEventListener('message', e => { const d = e.data; if (e.source === window.parent && window.parent !== window && d && d.nova === 'saldo') { NOVA = d.kr; try { hud(); } catch (er) {} } });
 try { if (window.parent !== window) window.parent.postMessage({ nova: 'hej' }, '*'); } catch (e) {}
-const SPR = {"laerer":{"w":18,"h":44,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAsCAYAAABovuiKAAABvUlEQVR42mNkwAG0VZX/o4tdvX2XEZd6RmIMIMZAJlINwaWOiVRDcKlnYqASYEEXONoUA2db1y3BEEMWxxrY2qrK/9E14APWdUtQAp2RgYGB4WZ32v+gWXsZPnzjQ42dHj9EmJRsQpET4PrEsC7NmUG9dBYjiteONsUwaJdsYnjy5BwDAwMDg4yMEYZmZLmjTTEML588xx1GDAwMDMqq+gwMDMxYXQSTwxlGH5bX/0fWADPk5ZPnDOIykgzY5AQiGxmJDmxkg/AFNhOhaMVlCN7oR09PR1cfQGgOdcAwACP6ycki6AYxEVNEEFMCMBFb3hBSx0izgg0ZwNIWepoh2qBvr8/DDdCxjGe4cnwhXI5L1BCrHiZ0A5ANQTaMkBombK4gBqCrp1oJiWLQ8yc3idaIrpY2LhpcBv3as4FB+MZ1osLp+ZObDMI3rqMkWIyi1jW0Datm5LTEwMDAcK45EH/KVlLRIyo93btziXFgAltCUmaQRf+xw9sY0cNjiCXIUYOIN4iYBIhNDYZBL54/IWgQNjXw3C8tbfifgYGB4ed37Jp/fkdtXMHUP316nhGe+7nVHUIpCZ+vNw+sBgAYpsZCbyk5GgAAAABJRU5ErkJggg=="]},"krystal-blaa":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR42mNgQALxDy78Z8AG4h9c+L//x4f/yAqYGHCA+AcX/jNhMyr+wYX/CRIKEJ37f3zAahdWYxMkFBgWvHjAwCgtbfgfl70AFqoeqJzBKQcAAAAASUVORK5CYII="]},"robot":{"w":7,"h":9,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAX0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTDNi8geFaLUUHY3TF1+4fOAsAZsQfUv0d1IsAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAZ0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTOL0A47MwMDAw8LPxm/ArOhgjyZs8ZWBgAABl3R1pvgkFywAAAABJRU5ErkJggg=="]}};
+const SPR = {"laerer":{"w":18,"h":44,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAsCAYAAABovuiKAAABvUlEQVR42mNkwAG0VZX/o4tdvX2XEZd6RmIMIMZAJlINwaWOiVRDcKlnYqASYEEXONoUA2db1y3BEEMWxxrY2qrK/9E14APWdUtQAp2RgYGB4WZ32v+gWXsZPnzjQ42dHj9EmJRsQpET4PrEsC7NmUG9dBYjiteONsUwaJdsYnjy5BwDAwMDg4yMEYZmZLmjTTEML588xx1GDAwMDMqq+gwMDMxYXQSTwxlGH5bX/0fWADPk5ZPnDOIykgzY5AQiGxmJDmxkg/AFNhOhaMVlCN7oR09PR1cfQGgOdcAwACP6ycki6AYxEVNEEFMCMBFb3hBSx0izgg0ZwNIWepoh2qBvr8/DDdCxjGe4cnwhXI5L1BCrHiZ0A5ANQTaMkBombK4gBqCrp1oJiWLQ8yc3idaIrpY2LhpcBv3as4FB+MZ1osLp+ZObDMI3rqMkWIyi1jW0Datm5LTEwMDAcK45EH/KVlLRIyo93btziXFgAltCUmaQRf+xw9sY0cNjiCXIUYOIN4iYBIhNDYZBL54/IWgQNjXw3C8tbfifgYGB4ed37Jp/fkdtXMHUP316nhGe+7nVHUIpCZ+vNw+sBgAYpsZCbyk5GgAAAABJRU5ErkJggg=="]},"krystal-blaa":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR42mNgQALxDy78Z8AG4h9c+L//x4f/yAqYGHCA+AcX/jNhMyr+wYX/CRIKEJ37f3zAahdWYxMkFBgWvHjAwCgtbfgfl70AFqoeqJzBKQcAAAAASUVORK5CYII="]},"robot":{"w":7,"h":9,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAX0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTDNi8geFaLUUHY3TF1+4fOAsAZsQfUv0d1IsAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAZ0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTOL0A47MwMDAw8LPxm/ArOhgjyZs8ZWBgAABl3R1pvgkFywAAAABJRU5ErkJggg=="]},"drivhus":{"w":96,"h":80,"f":["data:image/png;base64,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"]},"radar":{"w":96,"h":80,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABQCAYAAADm4nCVAAAEJElEQVR42u1dPWgUQRR+e15jFYgYCFtqFTj1cmBjWotDLXJwCZKE0xwWNrb+FgpRFMHCxkITDUkI5iBXqKSwtbAxJzm4TkHIIggKqSzXwttjdzO7M2/2b/bmfdXd3Oxl9vtm3nvfziQBIGQKgyg4DNMs25j+ltUxSIAYSf/S/eT57OBa3fN+5GXL875SmpIWo0iks0nHwH1tpTRlY8QwdCYeQ/pi4woAAKysvhG+xlkZYUIUdSQ/ymyXWRmV0pQdJEKByE9HiKDEXiTyg/Hz15/QtvGxUZQIrJVQIPLZxLPIl+0XthK0roJEZjzmOsyK0GYFiM5+WfKx3+FfBQWa99mCBMgYWuSAr71vh9rOTJxAfcfDp89i+9larQDL6hjN2Qa3n0wClfmO5mzD44y1DUGsmTk+NiolRNB1vNkPoNGzINMs28tvV1GhiFfVhInFIt8/+7USIEwEmZyAjfks8rUTgCdCmBhLT54DAMC9mzfQoSaIfC0FcEQAAOAJ4cb7dx8AAODipQvC1zjJnx5HMyqjPkEDR4oRQ4R0HvFaC8AiKIoYWNK1D0EiIWp6fgYW5upQq/7fD56enwEAgPb6FgAAbO+0YG2jBe31rUib8vQ0NARrGy3Y3mlBrVofEO8mPw7QsyAOatU6bO+0POQ7qyIO0ApAihAn+WgBeAeWosRCXVHEkM+rDpqzDXsYRXCHnbhDEOUAQfItq2NYVsfw54TUVkD/se4gBPnLsrRCEPbcZpSxOWWo+9q+CHZclVABexOsGwlqV4X8qNcqkQNUwsjkUVT/g92/UX3AILeZZtkmH8DA+UdXEy1BTbNsO+RTEmYQ//HO68QEcUSIm/xcC8Aj3t+uKnIrQBDBSRDvzPy4S1DyASr7AEzZlnaJJ1vV+MfJK53T8AHFoIE6RosH0X4qor0OmT86oRAk4APcK4d8QMpI2gfQfgBCBOd1Ko8ilo5vDj2xbThCPiBPpWgSPiBwBXw+izuasdftwanSRM76L6J8QD8EpZ+E97o9tBh57i/gA2Bhrp6eAJiZNwz9KQeQDyAo5wOal4MT1vLminCfqMhiHMqcC9rf34X7P7xtr85NovtEhSrjSD0E+W9Itk9UpD0O2g9QwIQltR9AAuTBBxDIBwytD0BVQSJVRFifsPIwDP7SMeo4ZErQWrVuu3NCXDuBRVkSZPuwBu6cLw37DDsO7MO7rHwAhaCMkcmO2LHrt7wN/Vnub//94rFSpaj/Na0A8gHkA3IZgoJCiyohh3yARj6ABBAsQelckAIikA+gHKB3KUr7AeQDyAfQfgDlAPIB5APIBwwfwn7PjecD3NfSv7GSJP/05ElP2/feLgAAOO0P7t72vPd/7gLq986UOB2NhWrjSTwHqHYamU5HE2KDIZOUhgXuWB3X/dLfzcsZ/gGpJvhWHe03ogAAAABJRU5ErkJggg=="]},"bolig":{"w":96,"h":80,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABQCAYAAADm4nCVAAADvElEQVR42u1cv4saQRSe0S3uD0gTXEhh58XEw+YCVtdEyA/SWQVBmxRphECqVAkJgQNJqjQGTIpgd6TymquEpJE7MF53RUC7/AHXHKaQld29/TGzM7O7z/u+Slednfd97715b3aQMQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtg2c8uRLpb2V83q5PCVpi0WZ/JP925v3B7/ZiqoIpCPg5esPK3ckUEMBMkIACABAAAgAQAAIAECAGwdynXBY0+Vcp9YNc2qkT2cTz2fvPn5mj5882rzvttqb1xTE4BSI95Pux9n5ReB1R4w8C8EpEx8nAAUheB7JFyVeVAC3EHkTgVP1+iQC5DEaOFWvTypA3qKBUyW/Xm143g9GQ5IicKrkL8a255rdXJAUoUCW/Ls/PdcXY9vTA4hiMBqyLJ+o0d2K+PN0K7YiCpS8XwS1SpnVKmUyUVDYJvJVhMhKBE6R/LBFOGrsvDZrliqhQddNGzCdTZjtK0PjhK1Vyon6BdP2cpVJ+I12DAzakYzz/rokoSb7BncUJLXXSASIphC3cd1WO/bEWmBKqTa0iRCcstqxfYMpe6UX4VJpb5U0fzuLW9hvo+p6v9cqkS/RN8TNWcRe0QXd0uX1oh6SWV0vOb6KzY69ItFQSKNqka3L8wDVBVu0tMVD+YzBTXi/23tEvD9JXa+rb4jzdJH5izyRC0tF3GTqOTu/EE4/aZeh7vGjCJRJn1HjhInAdZNvmsi08r2/QpKxI+qQgF8ES7eXmaznTe4buUnrttpKdsh03VzU++M821Nv+0o+u7lg896VEkm7/aL0b5Lcc7dfjLQjyO4gXkSjwNLu2Qbr+VvPD4W/++/7K+N9QxQvolFgxXl/mGcvxrZUWF52fqkR0pfvimXvuSZM7KmaCC9BIgxGQ0+DZun0iLTw7MVB6GdHX07SnYwiL9oaselswuzm4tp1nfV8GhiMhlrtiCtjLZ11f5J9+jxWQ2sR2sbscKehTQra+fogpJJYqx/USc57V4z5fjfvacr5OYgEN3YC7BTlZT/wDkXvIhxF2LTDrnl2XGk47ZgjJ+08v27Kgm31p6vpbMIuhZqztlwj5g7BerXB7rx9GPrdv2+Ot27TLM7epCkKu6EZo5DWMRFKC3Ea4zrPChABGcOzBnz7caR1cN3j5fn+sve6d7+KNSAXawAogAA3ew1YLk95vdrQfihVx5keVXx6f5jre222ImROcsmcINZ1RlTl1LLqHEzby01NSvcB3SQipOkA+MNAovgPtmhsoulUnf8AAAAASUVORK5CYII="]},"rumhavn":{"w":128,"h":80,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABQCAYAAADRAH3kAAADuUlEQVR42u1dv2/TQBj9Ym5ghy0MFYpUKagtyZ/AhGDqAFIkWJIBMVWgDlAxlw6VEFOnZKFSpHTIRMdOTEUKPyo6ISY6QXcWFCZHznF2zo7P993de1Ilx77613vf9707XxwiIGjUcAt4o15vTXXaXVx8qkEAHpLfHw602vY63UIiiHCbUQIAh0rARrtBRERfJt9LKQECt5g3ksTKYihKOkoAAAEAEAAAAQAQQOBAL4BZN8/U/6b1GDAOYJn8b8/+VnKsW2+uKEWAEoASANjEq1+dio40ggkEIAAAJYAnrj19MVu+PNib+7zMusuDPWQAAAIAIAAAAgAgAAACACAAAAIAiAhPA62iXm9NNx89rORY48MRngYCKAEABADAAzDzAVnbP3w8ISKi08lZ5n6eP9nK3J42JUz4eNPy3gSbyDqnvNdZ5PqEi2TrfmNWRq/TnbogiiohuBOeJPvr2TmtrzULL8f7Sq6XRRGaIAQ34mXC06AiWdUm3p7Wpj8cKAURihAEl2hXRadMskxiFvkqEaSJJ7lta2eb1teac5nBZzEITtGuIrnX6Ro/n+R5xMePheB7VhBciU9G7fXH+8bO6fe7bWU2UXkHH4UgqiRfh3jd1F42VKUiSwi+iCCqgvgk+bGxSyPYBvmyCBaZzv5wMLsuCEAj6lUGrwj5n1/fKX05jwiS2+Prcl0EEYeo14382y9PSl8uKgJfsoEwFfV5iLWZ9vN6grRs4Ko3iGyT7zqS2cLFkiBsk6/TLu6qccwCcrv+cOBUJhDcye8PB7TaWKGj8TE92Ly3cJ9H4+PSjh2CCCKu5K82VmZ/uuSX1eUr2tbFchDZID8LMenwBMwFsAz5qrbciS+aMbiLILId+YuIN5H+i5DqayZY2gSmkV/mU7y3u/vkAuSZSroG0ikB5PkRg412g97v/plbd3/n6txnX7bfuPtzoTg49gyiZcgPYaDH91JQM0V+r9Olqr72xAHjw1HmZFVp2pnWnIJ6vTXNMy2c3azgH+cTpAAfxgGQ+v0tBbm7gSCfZ7fTWC8gj+uXcbPZDoZc+UecdLqMHHoFwmT0wwOkZwEuWTQyFf2AXhaw7QWMTAlz+WFOaBAmnT88wOIyYNsLCJPRDw/g6DgA+v3hjAtEpqIfcNwDlAF4gIAEoIp+eAAHPQDqf1g+AK+JgweAB4AHMOT+4QEc8wAY+7cLGz4g0wPAAFZrBOEB4AH8EgA8gIPjAGUZQCAQAQAQAOAw/puE4MOrz1yGPDFEl4/Q33oOFMQ/XGjOS1IhSRwAAAAASUVORK5CYII="]},"arena":{"w":96,"h":80,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABQCAYAAADm4nCVAAAECUlEQVR42u1cPWgUQRR+ew6kSCVplLMzELjKBCSNEBXRxkILE0TBYKEE22gaS5tA2nBgERUU0cbGRpGIkiYEcoJwEFAQdFGQYHXYeVazmZ3sZHdm5+fN3fuqyezs3/e9v5nZHACBUBfN5mS/2Zzsx/jsLEayAQDStJPw9s0PRwEAYG0GMhHE42naSUgAC6TLZPO2iKLjazPQxyoCi4H8PSJ/Fo5R9as8hwTQtPoistO0k/CQI5Iq9okhSRWmQr9nEpPVmxImX09shxaBxWD1dUmSvUG+Z0gRkkG1+ipCY/CEBlbLT9NO4ooUTIk4wWj5vggqmlP4FgddFeSTAH6vvBH4nTOwkJZ/UDk5LEhCkY+pFAwZjhgQgoYjFuplhznsBHXzGJaNfT5n4vOlsMV93dxAOSBoseAmHzCfFkRx33MIijXsUAhCVp7KSVmcK9SdxSexW5CvPHDt+C149vVh5s073c19Yyda09rvyXxY0CB4AidfxOjydtbuLU0ZXbfhympi/UzEN5grl/U1lfeNj+vfAGCkltVTEtYMofntzBHcHjCI9b78HjbDK/PxwC6qqkFJ+MwWCS7X0cX7FZV/QhnYj00MZkKGoga2nnw58SWkZ8fFcVwM10KI9/cagu786Wbt1cMtJ6FGIrTSi/JxfOxEa9rIGEzjfNl58rNYzQG2vmoo8rKd7qaWtY0ub0NvaYqfpyVCsznZ39haP3DM714PAAA2ttZz7TKcOnk29yzGAhRZva2woyK5SISisZx86TyUcxJ0nyaWWXil48ISgakIl+49tvde3//6XYqwmeB0MLq8vc/6da/hGw3M1s9Djg6JnHx+nhyusK1RoV+K0E26uudVwYkHZ7L2p/vvjfutewAW95bJj3omXMdFQywTmJAf+n8ClAJUqX9Na2C5/i0SzsSjftxoG52HRYTol6OPPVlwfg9VHNftryTA7dlVe+oeqpZiVJvcZbh8fRYAAF49fan9bChDUEjoEiILFuveA+2IVcDuuxdZe+zcnHG/tgBv2nu19IWFaeN+QgQzYRIgEqg+eaFfS3FMOm+PLwpl56/dfN9K28mWpCqO6/ZrC6CK47r9dcnPkS7g85Gx3N+5cSvtKL5JamAPNSryyzC+uBDFF3oMK/lFxM9fPQ8AAI+fv60sgg1vcLkaiq4MLSPf1BuwhiT0SbgO8VSGWky4dcFzAnlAhNbvdTUUWxlKM+EAk60QM+mhDkHKnbh/xeNPz10xu5Fw3kE7dGjK0O6X11m7NX7RuJ8QQRK+O/+IcgCBylCUCFaGquK4bj+BQhCFoJhBm/IUgggkAOWA4cVQb8pTCCKQACQAgQQgAQgkAAlAsI59e6KuNqzL9l99b5SHeh762WZk+A8COet2qgWfigAAAABJRU5ErkJggg=="]},"blob-groen":{"w":12,"h":8,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAYAAADN5B7xAAAAfElEQVR42mNkQAPS0ob/kflPn55nROYzoisM2ZGFYsAaj2mYGqWlDf/nX579P//y7P//////D+Mjs2EGMjEQCUJ2ZDFISxv+Z5SWNvyP7gxcYI3HNAYWdMHTp++i8E1NlRkwPI0eMrjA06fnGVkYGBgY+Nn4TYjSwMDAAAB8ATOO94vkzAAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAYAAADN5B7xAAAAbElEQVR42mNgIBEwInOkpQ3/Y1P09Ol5FHUM0tKG/6WlDf/nX579/////1jZMMNYpKUN/4fsyCLolJAdWQxrPKb9ZyRWAwMDA8Maj2kMLOiCp0/fReGbmiqjehqXR/GGkpaigzExiq/dP3AWAKPBLz7yCzVWAAAAAElFTkSuQmCC"]}};
 const IMG = {};
 const ready = Promise.all(Object.entries(SPR).map(([n, s]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.src = s.f[0]; })));
 function starfield(c, seed) {
@@ -362,8 +387,49 @@ function starfield(c, seed) {
 const LIQ = {
   vand: { c: '#3d9be0', s: '#9fdcff', navn: 'vandtanken', ord: ['Drivhuset skal vandes. Fyld vandtanken helt op.', 'Boligkuplerne mangler drikkevand. Fyld vandtanken helt op.', 'Vandværket skal have en ny tank fyldt. Fyld den helt op.'] },
   ilt: { c: '#3fc9b6', s: '#b8fff3', navn: 'ilttanken', ord: ['Boligkuplerne mangler ilt. Fyld ilttanken helt op.', 'Rumdragterne skal have ilt til en tur ud. Fyld ilttanken helt op.', 'Drivhuset bruger ilt om natten. Fyld ilttanken helt op.'] },
+  slim: { c: '#5cc93a', s: '#c8ff9e', navn: 'slimtanken', ord: [] },
   braend: { c: '#ef8a2e', s: '#ffd34d', navn: 'brændstoftanken', ord: ['Raketten på rumhavnen skal tankes. Fyld brændstoftanken helt op.', 'Roveren skal ud til Krystalskoven. Fyld brændstoftanken helt op.', 'Radarstationens generator mangler brændstof. Fyld tanken helt op.'] },
 };
+
+const LNAVN = { vand: 'vand', ilt: 'ilt', braend: 'brændstof', slim: 'slim' };
+const PNAVN = { vand: 'vandpumpen', ilt: 'iltpumpen', braend: 'brændstofpumpen', slim: 'slimpumpen' };
+// customers: sprite, top-left on the 960 x 576 map (sprites drawn twice as big), the pad in front, what they order
+const KUNDER = {
+  drivhus: { navn: 'Drivhuset', sprite: 'drivhus', x: 30, y: 20, pad: [126, 214], vil: { vand: 'Drivhuset skal vandes.', slim: 'Planterne i drivhuset vokser bedst med slim.' } },
+  radar: { navn: 'Radarstationen', sprite: 'radar', x: 384, y: 6, pad: [480, 214], lab: -34, vil: { braend: 'Radarstationens generator mangler brændstof.' } },
+  bolig: { navn: 'Boligkuplerne', sprite: 'bolig', x: 738, y: 20, pad: [834, 214], vil: { ilt: 'Boligkuplerne mangler ilt.', vand: 'Boligkuplerne mangler drikkevand.' } },
+  rumhavn: { navn: 'Rumhavnen', sprite: 'rumhavn', x: 20, y: 400, pad: [148, 372], vil: { braend: 'Raketten på rumhavnen skal tankes.', ilt: 'Astronauterne på rumhavnen skal have ilt med på turen.' } },
+  arena: { navn: 'Slimarenaen', sprite: 'arena', x: 738, y: 400, pad: [834, 372], vil: { slim: 'Slimarenaen er løbet tør for slim.' } },
+};
+const PUMPER = { vand: 372, ilt: 444, braend: 516, slim: 588 };   // x of each pump; the pads are at y = 344
+const PADR = 26;
+// the truck can only drive on the roads and the station's forecourt: [x0, y0, x1, y1]
+const ROADS = [[86, 192, 874, 236], [106, 350, 874, 394], [458, 350, 502, 576], [278, 192, 322, 394], [638, 192, 682, 394], [336, 330, 624, 394]];
+const EDGE = 10;
+// the front and back of the truck may stick out over the grass, but never into the station or a building
+const BLOCK = [[332, 248, 628, 328]];
+const blocked = (x, y, a) => [30, -30].some(d => { const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; return BLOCK.some(r => px >= r[0] && px <= r[2] && py >= r[1] && py <= r[3]); });   // how close to the edge of a road the middle of the truck may come
+const onRoad = (x, y, m = EDGE) => ROADS.some(r => x >= r[0] + m && x <= r[2] - m && y >= r[1] + m && y <= r[3] - m);
+// a coarse grid over the map for finding the way along the roads (click to drive, autopilot, time limits)
+const CS = 8, GW = 120, GH = 72;
+const WALK = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) WALK[j * GW + i] = onRoad(i * CS + 4, j * CS + 4, EDGE + 3) ? 1 : 0;
+function nearCell(x, y) {
+  let best = -1, bd = 1e9;
+  for (let c = 0; c < WALK.length; c++) if (WALK[c]) { const d = (c % GW * CS + 4 - x) ** 2 + (Math.floor(c / GW) * CS + 4 - y) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+// breadth-first search on the road grid; returns waypoints and the length in pixels
+function route(x0, y0, x1, y1) {
+  const a = nearCell(x0, y0), b = nearCell(x1, y1), prev = new Int32Array(WALK.length).fill(-1); prev[a] = a;
+  const q = [a];
+  for (let h = 0; h < q.length && prev[b] < 0; h++) { const c = q[h], i = c % GW, j = Math.floor(c / GW);
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([di, dj]) => { const ni = i + di, nj = j + dj, n = nj * GW + ni; if (ni >= 0 && nj >= 0 && ni < GW && nj < GH && WALK[n] && prev[n] < 0) { prev[n] = c; q.push(n); } }); }
+  if (prev[b] < 0) return { pts: [], len: 0 };
+  const cells = []; for (let c = b; c !== a; c = prev[c]) cells.push(c); cells.push(a); cells.reverse();
+  // keep only the corners, so the truck drives straight along each road
+  const pts = []; for (let k = 1; k < cells.length; k++) { const c = cells[k], p0 = cells[k - 1], n = cells[k + 1]; if (n === undefined || (c - p0) !== (n - c)) pts.push([c % GW * CS + 4, Math.floor(c / GW) * CS + 4]); }
+  return { pts, len: cells.length * CS };
+}
 
 /* ---------------- game ---------------- */
 const $ = id => document.getElementById(id);
@@ -374,8 +440,8 @@ function hud() { $('sTank').textContent = S.tank; $('sCrys').textContent = crys(
 let lastShape = null;
 function pickShape() {
   if (S.opt.fig !== 'begge') return S.opt.fig;
-  // mostly alternate, sometimes the same twice
-  if (lastShape && Math.random() < .7) return lastShape === 'kasse' ? 'cyl' : 'kasse';
+  // every new tank on the truck has a new shape
+  if (lastShape) return lastShape === 'kasse' ? 'cyl' : 'kasse';
   return P(['kasse', 'cyl']);
 }
 function descr(t) {
@@ -386,22 +452,22 @@ function descr(t) {
 function newTank() {
   const shape = pickShape(); lastShape = shape;
   T = makeTask(shape, S.lvl[shape].l, S.opt.liter);
-  T.liq = P(Object.keys(LIQ)); T.tries = 0; T.firstOk = true; T.done = false;
+  T.liq = O.liq; T.tries = 0; T.firstOk = true; T.done = false;
   T.askG = T.same && (S.lvl[shape].l === 0 || S.opt.G);
   T.step = T.askG ? 'G' : 'V';
-  $('oKick').textContent = `Tank ${S.tank} af 8`;
-  $('oText').textContent = P(LIQ[T.liq].ord);
-  $('oSub').textContent = `Pumpen måler i ${UNIT3[T.ans]}. ${T.ans === 'L' ? 'Husk at regne om til liter.' : ''}`;
+  scene.level = 0; scene.spill = 0; scene.shown = 0; scene.full = false; scene.anim = null; scene.res = null;
+}
+// the pump computer, set up for the tank on the truck
+function setupPump() {
   $('sceneTxt').textContent = descr(T);
   $('gStep').hidden = !T.askG; $('gU').textContent = UNIT2[T.eu] || '';
   $('gHelp').textContent = T.shape === 'kasse' ? 'Grundfladen er l · b.' : 'Grundfladen er en cirkel: r · r · π.';
   $('gIn').value = ''; $('vIn').value = ''; $('vU').textContent = UNIT3[T.ans];
-  $('gIn').disabled = false; $('gBtn').disabled = false;
+  $('gIn').disabled = !T.askG; $('gBtn').disabled = !T.askG;
   setV(!T.askG);
-  scene.level = 0; scene.spill = 0; scene.shown = 0; scene.full = false; scene.anim = null; scene.res = null;
-  if (T.askG) say('info', 'Start med grundfladen. Skriv den i pumpecomputeren, og tryk Tjek.', null);
-  else say('info', 'Aflæs målene på tanken, regn rumfanget ud, skriv det i pumpecomputeren, og træk i håndtaget.', null);
-  hud(); draw();
+  if (T.askG) say('info', `Pumpen måler i ${UNIT3[T.ans]}. Start med grundfladen. Skriv den i pumpecomputeren, og tryk Tjek.`, null);
+  else say('info', `Pumpen måler i ${UNIT3[T.ans]}.${T.ans === 'L' ? ' Husk at regne om til liter.' : ''} Aflæs målene på tanken, regn rumfanget ud, skriv det i pumpecomputeren, og træk i håndtaget.`, null);
+  if (T.askG) setTimeout(() => $('gIn').focus({ preventScroll: true }), 30);
 }
 function setV(on) { $('vIn').disabled = !on; $('lever').disabled = !on; $('vLcd').classList.toggle('off', !on); if (on) setTimeout(() => $('vIn').focus({ preventScroll: true }), 30); }
 
@@ -501,18 +567,15 @@ function finishTank(first) {
   let html = T.firstOk ? `Præcis! ${nav[0].toUpperCase() + nav.slice(1)} er helt fuld med ${fmt(T.V)} ${UNIT3[T.ans]}. +${gain} krystaller.`
     : T.tries <= 1 ? `Sådan! Nu er tanken helt fuld: ${fmt(T.V)} ${UNIT3[T.ans]}. +${gain} krystaller.`
     : `Tanken er fuld. +${gain} krystaller. Næste gang klarer I den selv.`;
-  say(T.firstOk || T.tries <= 1 ? 'good' : 'info', html, S.tank < 8 ? 'Næste tank' : 'Afslut vagten', nextTank);
+  say(T.firstOk || T.tries <= 1 ? 'good' : 'info', html + ` Kør nu tanken ud til ${KUNDER[O.cust].navn}.`, `Kør ud til ${KUNDER[O.cust].navn}`, leavePump);
   $('fbBtn').focus({ preventScroll: true });
 }
-function nextTank() {
-  if (S.tank >= 8) {
-    const p = S.vagt.perf, rec = S.rec === null || p > S.rec; if (rec) S.rec = p;
-    $('eText').innerHTML = `Alle 8 tanke er fyldt. I fyldte ${p} af dem helt præcist i første forsøg og tjente ◆ ${S.vagt.got} krystaller.${rec ? ' Det er jeres bedste vagt!' : ` Jeres bedste vagt er ${S.rec} af 8.`}`;
-    save(); open('endP'); return;
-  }
-  S.tank++; save(); newTank(); scrollTo({ top: 0, behavior: 'smooth' });
+function endShift() {
+  const p = S.vagt.perf, rec = S.rec === null || p > S.rec; if (rec) S.rec = p;
+  $('eText').innerHTML = `Alle 8 tanke er leveret. I fyldte ${p} af dem helt præcist i første forsøg${S.opt.tid !== 'ingen' ? `, nåede ${S.vagt.tid || 0} af 16 køreture til tiden` : ''} og tjente ◆ ${S.vagt.got} krystaller.${rec ? ' Det er jeres bedste vagt!' : ` Jeres bedste vagt er ${S.rec} af 8.`}`;
+  save(); open('endP');
 }
-$('eGo').onclick = () => { close('endP'); S.tank = 1; S.vagt = { perf: 0, got: 0 }; save(); newTank(); };
+$('eGo').onclick = () => { close('endP'); S.tank = 1; S.vagt = { perf: 0, got: 0, tid: 0 }; save(); truck.x = 480; truck.y = 520; truck.a = -Math.PI / 2; newOrder(true); };
 $('lever').onclick = pump; $('vIn').addEventListener('keydown', e => { if (e.key === 'Enter') pump(); });
 
 /* ---------------- the yard: pump, hose and tank on a canvas ---------------- */
@@ -524,10 +587,9 @@ function resize() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); scene.W = r.width; scene.H = r.height;
   let s = 11; const RR = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   scene.stars = []; for (let i = 0; i < r.width * r.height / 900; i++) scene.stars.push([RR() * r.width, RR() * (r.height - 60), RR() < .2 ? '#ffd34d' : RR() < .5 ? '#8f86c0' : '#ffffff']);
-  starfield($('sky'), 7);
   if (T) draw();
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { if (mode === 'pump') resize(); });
 function animate(ratio, amount, done) {
   const t0 = performance.now(), fillT = 1500 * Math.min(1, ratio) + 200, spillT = ratio > 1 ? 900 : 0;
   scene.anim = true;
@@ -584,15 +646,14 @@ function draw() {
   g.font = `${narrow ? 20 : 26}px "Jersey 10", Outfit, sans-serif`; g.fillText(fmt(Math.round(scene.shown * 100) / 100), pX + pW - 13, pTop + 31);
   g.font = '15px "Jersey 10", Outfit, sans-serif'; g.fillText(UNIT3[T.ans], pX + pW - 13, pTop + 50);
   g.fillStyle = liq.c; g.fillRect(pX + 8, pTop + 72, pW - 16, 10);
-  g.fillStyle = '#f4f1fa'; g.textAlign = 'center'; g.font = '18px "Jersey 10", Outfit, sans-serif'; g.fillText(T.liq === 'braend' ? 'BRÆNDSTOF' : T.liq === 'ilt' ? 'ILT' : 'VAND', pX + pW / 2, pTop + 98);
-  if (IMG.robot && !narrow) { g.imageSmoothingEnabled = false; g.drawImage(IMG.robot, pX + pW + 6, gy - 36, 28, 36); }
-
-  // tank geometry
-  const areaL = pX + pW + (narrow ? 20 : 60), areaR = W - (narrow ? 70 : 120), maxW = Math.min(360, areaR - areaL), maxH = gy - 110;
-  const cx = (areaL + areaR) / 2, yb = gy - 6;
+  g.fillStyle = '#f4f1fa'; g.textAlign = 'center'; g.font = '18px "Jersey 10", Outfit, sans-serif'; g.fillText(LNAVN[T.liq].toUpperCase(), pX + pW / 2, pTop + 98);
+  // tank geometry: the tank stands on the truck's flatbed, the cab is on the left towards the pump
+  const areaL = pX + pW + (narrow ? 24 : 120), areaR = W - (narrow ? 70 : 120), maxW = Math.min(360, areaR - areaL), maxH = gy - 130;
+  const cx = (areaL + areaR) / 2, yb = gy - 30;
   let top;   // [x, y] where the hose ends
   if (T.shape === 'kasse') top = drawBox(cx, yb, maxW, maxH, liq);
   else top = drawCyl(cx, yb, maxW, maxH, liq);
+  truckSide(scene.bx0, scene.bx1, yb, !narrow);
   // hose from the pump to the top of the tank
   const hx = pX + pW, hy = pTop + 20;
   g.strokeStyle = '#241d45'; g.lineWidth = 10; g.beginPath(); g.moveTo(hx, hy); g.bezierCurveTo(hx + 60, hy - 60, top[0] - 40, top[1] - 90, top[0], top[1] - 14); g.stroke();
@@ -613,6 +674,7 @@ function drawBox(cx, yb, maxW, maxH, liq) {
   const s = Math.min(maxW / (l + kx * b), maxH / (h + ky * b));
   const pw = Math.max(46, l * s), pd = Math.max(26, b * s), ph = Math.max(34, h * s);
   const dx = pd * kx, dy = -pd * ky, x0 = cx - (pw + dx) / 2, yt = yb - ph;
+  scene.bx0 = x0; scene.bx1 = x0 + pw + dx;
   // back walls
   poly([[x0, yb], [x0 + dx, yb + dy], [x0 + dx, yt + dy], [x0, yt]], '#2b2452');
   poly([[x0 + dx, yb + dy], [x0 + pw + dx, yb + dy], [x0 + pw + dx, yt + dy], [x0 + dx, yt + dy]], '#2f2860');
@@ -634,7 +696,7 @@ function drawBox(cx, yb, maxW, maxH, liq) {
   poly([[x0 + pw, yb], [x0 + pw + dx, yb + dy], [x0 + pw + dx, yt + dy], [x0 + pw, yt]], null, '#f4f1fa', 3);
   poly([[x0, yt], [x0 + pw, yt], [x0 + pw + dx, yt + dy], [x0 + dx, yt + dy]], null, '#f4f1fa', 3);
   // measures
-  dimLine(x0, yb + 14, x0 + pw, yb + 14); label(`l = ${mstr(d.l)}`, x0 + pw / 2, yb + 30, 'center');
+  dimLine(x0, yb + 30, x0 + pw, yb + 30); label(`l = ${mstr(d.l)}`, x0 + pw / 2, yb + 46, 'center');
   dimLine(x0 + pw + 12, yb + 4, x0 + pw + dx + 12, yb + dy + 4); label(`b = ${mstr(d.b)}`, x0 + pw + dx / 2 + 22, yb + dy / 2 + 10, 'left');
   dimLine(x0 + pw + dx + 14, yb + dy, x0 + pw + dx + 14, yt + dy); label(`h = ${mstr(d.h)}`, x0 + pw + dx + 24, yt + dy + ph / 2, 'left');
   return [x0 + pw / 2 + dx / 2, yt + dy / 2];
@@ -644,6 +706,7 @@ function drawCyl(cx, yb, maxW, maxH, liq) {
   const s = Math.min(maxW / (2 * r), maxH / (h + 2 * r * k));
   const R = Math.max(24, r * s), ph = Math.max(34, h * s), ry = R * k;
   const ybot = yb - ry, ytop = ybot - ph;
+  scene.bx0 = cx - R; scene.bx1 = cx + R;
   // back of the glass
   g.fillStyle = '#2b2452'; g.fillRect(cx - R, ytop, 2 * R, ph); ell(cx, ybot, R, ry, '#241d45'); ell(cx, ytop, R, ry, '#2f2860');
   const lv = scene.level;
@@ -669,6 +732,21 @@ function drawCyl(cx, yb, maxW, maxH, liq) {
   dimLine(cx + R + 14, ybot, cx + R + 14, ytop); label(`h = ${mstr(d.h)}`, cx + R + 24, ytop + ph / 2, 'left');
   return [cx - R * .45, ytop];
 }
+// the tanker truck seen from the side: flatbed under the tank, wheels, and the cab on the left
+function truckSide(x0, x1, yb, cab) {
+  const bx = x0 - 10, bw = x1 - x0 + 20;
+  g.fillStyle = '#4a3f86'; g.fillRect(bx, yb, bw, 10); g.fillStyle = '#dfe6ef'; g.fillRect(bx, yb, bw, 2);
+  const wheel = x => { ell(x, yb + 17, 10, 10, '#1b1b31'); ell(x, yb + 17, 4, 4, '#b8c2cf'); };
+  [bx + 16, bx + bw - 16].forEach(wheel); if (bw > 160) wheel(bx + bw / 2);
+  if (!cab) return;
+  const cx0 = bx - 74, ct = yb - 58;
+  g.fillStyle = '#2f78bd'; g.fillRect(cx0, ct + 16, 74, 52); g.fillRect(cx0 + 20, ct, 54, 20);
+  g.fillStyle = '#9fdcff'; g.fillRect(cx0 + 26, ct + 5, 30, 16);
+  g.fillStyle = '#f4f1fa'; g.fillRect(cx0, ct + 40, 74, 4);
+  g.fillStyle = '#ffd34d'; g.fillRect(cx0 + 2, ct + 50, 8, 6);
+  g.strokeStyle = '#15122b'; g.lineWidth = 3; g.strokeRect(cx0 + 1.5, ct + 17.5, 71, 49); g.strokeRect(cx0 + 21.5, ct + 1.5, 51, 17);
+  wheel(cx0 + 22);
+}
 // liquid running over the rim and down both sides into a puddle
 function spill(a, b, yb, liq, right) {
   const k = scene.spill, gy = yb + 6, run = Math.min(1, k * 3), t = performance.now() / 90;
@@ -686,22 +764,256 @@ function shade(hex, f) {
   return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
+/* ---------------- the drive view ---------------- */
+const MW = 960, MH = 576;
+const mc = $('map'), mg = mc.getContext('2d');
+const truck = { x: 480, y: 520, a: -Math.PI / 2, v: 0, tgt: null, inPad: null };
+let O = null, mode = 'drive', keys = {}, busy = false, lastT = 0, toastAt = 0;
+const goal = () => O.stage === 'fill' ? [PUMPER[O.liq], 344] : KUNDER[O.cust].pad;
+function toast(kind, html) { $('dToast').className = 'fb ' + kind; $('dToastT').innerHTML = html; toastAt = performance.now(); }
+function orderText() {
+  const k = KUNDER[O.cust];
+  $('oKick').textContent = `Levering ${S.tank} af 8`;
+  $('oText').textContent = `${k.vil[O.liq]} Hent ${LNAVN[O.liq]} til ${k.navn}.`;
+  $('oSub').textContent = O.stage === 'fill' ? `1. Kør tankbilen hen til ${PNAVN[O.liq]}, og fyld tanken helt op.` : `2. Tanken er fuld. Kør den ud til ${k.navn}.`;
+  const sh = T.shape === 'kasse' ? 'kassetank' : 'cylindertank';
+  $('ladT').textContent = O.stage === 'fill' ? `Tom ${sh} på ladet` : `${sh[0].toUpperCase() + sh.slice(1)} fuld af ${LNAVN[O.liq]}`;
+  drawLad();
+}
+let lastCust = null;
+function newOrder(first) {
+  const ks = Object.keys(KUNDER).filter(k => k !== lastCust), cust = P(ks); lastCust = cust;
+  O = { cust, liq: P(Object.keys(KUNDER[cust].vil)), stage: 'fill', fade: 0 };
+  newTank(); orderText(); hud(); startLeg();
+  const tid = S.opt.tid !== 'ingen' ? ` I har ${Math.ceil(O.leg.limit)} sekunder.` : '';
+  toast('info', (first ? `Ny ordre: kør til <b>${PNAVN[O.liq]}</b> på tankstationen midt i kolonien. Den gule pil viser vejen.` : `Ny tom ${T.shape === 'kasse' ? 'kassetank' : 'cylindertank'} på ladet. Næste ordre: kør til <b>${PNAVN[O.liq]}</b>.`) + tid);
+}
+// the little picture of the tank next to the text under the map
+function drawLad() {
+  const c = $('ladC'), x = c.getContext('2d'); x.clearRect(0, 0, 44, 30);
+  const col = O.stage === 'fill' ? '#241d45' : LIQ[O.liq].c;
+  x.fillStyle = col; x.strokeStyle = '#15122b'; x.lineWidth = 2;
+  if (T.shape === 'kasse') { x.fillRect(6, 6, 30, 18); x.strokeRect(6, 6, 30, 18); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(6, 6, 30, 4); }
+  else { x.beginPath(); x.ellipse(22, 8, 12, 4, 0, 0, 7); x.fill(); x.fillRect(10, 8, 24, 16); x.beginPath(); x.ellipse(22, 24, 12, 4, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(10, 8); x.lineTo(10, 24); x.moveTo(34, 8); x.lineTo(34, 24); x.stroke(); x.beginPath(); x.ellipse(22, 8, 12, 4, 0, 0, 7); x.stroke(); }
+}
+
+// the static part of the map is drawn once
+let ground = null;
+function buildGround() {
+  ground = document.createElement('canvas'); ground.width = MW; ground.height = MH;
+  const x = ground.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.fillStyle = '#9a82c0'; x.fillRect(0, 0, MW, MH);
+  let sd = 5; const RR = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 900; i++) { x.fillStyle = RR() < .5 ? '#8670ad' : '#b09ad3'; x.fillRect(Math.floor(RR() * MW / 4) * 4, Math.floor(RR() * MH / 4) * 4, 4, 4); }
+  for (let i = 0; i < 9; i++) { const cx = RR() * MW, cy = 240 + RR() * 300, r = 8 + RR() * 12; x.fillStyle = '#7a63a0'; x.beginPath(); x.ellipse(cx, cy, r, r * .6, 0, 0, 7); x.fill(); x.fillStyle = '#b09ad3'; x.fillRect(cx - r * .6, cy - r * .5, r * .8, 2); }
+  // roads
+  ROADS.forEach(([x0, y0, x1, y1]) => { x.fillStyle = '#7d7596'; x.fillRect(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6); });
+  ROADS.forEach(([x0, y0, x1, y1]) => { x.fillStyle = '#c9c2d8'; x.fillRect(x0, y0, x1 - x0, y1 - y0); });
+  x.fillStyle = '#8a82a3'; for (let i = 100; i < 860; i += 28) { x.fillRect(i, 213, 12, 2); if (i < 330 || i > 630) x.fillRect(i + 10, 371, 12, 2); } for (let j = 400; j < 576; j += 28) x.fillRect(479, j, 2, 12);
+  // the tank station: concrete with four pumps
+  x.fillStyle = '#6f6488'; x.fillRect(332, 248, 296, 78); x.fillStyle = '#b8c2cf'; x.fillRect(336, 252, 288, 72);
+  x.fillStyle = '#a9b4c2'; for (let i = 340; i < 620; i += 24) x.fillRect(i, 252, 2, 72);
+  x.fillStyle = '#5d5394'; x.fillRect(336, 252, 288, 10); x.fillStyle = '#f4f1fa'; x.font = '18px "Jersey 10", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TANKSTATIONEN', 480, 258);
+  Object.entries(PUMPER).forEach(([k, px]) => {
+    const L = LIQ[k];
+    x.fillStyle = '#15122b'; x.fillRect(px - 15, 270, 30, 44); x.fillStyle = '#5d5394'; x.fillRect(px - 13, 272, 26, 40);
+    x.fillStyle = '#10261f'; x.fillRect(px - 9, 276, 18, 9); x.fillStyle = '#7dffc9'; x.fillRect(px - 6, 279, 12, 3);
+    x.fillStyle = L.c; x.fillRect(px - 13, 290, 26, 8); x.fillStyle = L.s; x.fillRect(px - 13, 290, 26, 2);
+    x.fillStyle = '#15122b'; x.font = '15px "Jersey 10", sans-serif'; x.fillText(LNAVN[k].toUpperCase(), px, 323);
+  });
+  // customers
+  Object.values(KUNDER).forEach(k => { const im = IMG[k.sprite]; if (im) x.drawImage(im, k.x, k.y, im.width * 2, im.height * 2); });
+}
+function mapResize() {
+  const r = mc.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  mc.width = Math.max(1, Math.round(r.width * dpr)); mc.height = Math.max(1, Math.round(r.height * dpr));
+}
+function mtag(text, x, y, col, bg) {
+  mg.font = '20px "Jersey 10", Outfit, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+  const w = mg.measureText(text).width + 12; const lx = Math.max(2, Math.min(MW - w - 2, x - w / 2));
+  mg.fillStyle = bg || '#15122b'; mg.fillRect(lx, y - 11, w, 22); mg.fillStyle = col || '#f4f1fa'; mg.fillText(text, lx + w / 2, y + 1);
+}
+function drawTruck(t) {
+  mg.save(); mg.translate(t.x, t.y); mg.rotate(t.a);
+  const full = O.stage === 'deliver', L = LIQ[O.liq], k = 1 - O.fade;
+  mg.fillStyle = 'rgba(21,18,43,.3)'; mg.fillRect(-36, -12, 76, 28);
+  // wheels
+  mg.fillStyle = '#1b1b31'; [[-30, -16], [-30, 12], [-6, -16], [-6, 12], [22, -16], [22, 12]].forEach(([wx, wy]) => mg.fillRect(wx, wy, 12, 5));
+  // flatbed
+  mg.fillStyle = '#4a3f86'; mg.fillRect(-38, -13, 52, 26);
+  // the tank (seen from above: box = rectangle, standing cylinder = circle)
+  if (k > 0) {
+    mg.globalAlpha = k; mg.fillStyle = full ? L.c : '#241d45'; mg.strokeStyle = '#f4f1fa'; mg.lineWidth = 2;
+    if (T.shape === 'kasse') { mg.fillRect(-35, -11, 46, 22); mg.strokeRect(-35, -11, 46, 22); if (full) { mg.fillStyle = L.s; mg.fillRect(-33, -9, 42, 4); } }
+    else { mg.beginPath(); mg.arc(-12, 0, 12, 0, 7); mg.fill(); mg.stroke(); if (full) { mg.fillStyle = L.s; mg.beginPath(); mg.arc(-15, -3, 4, 0, 7); mg.fill(); } }
+    mg.globalAlpha = 1;
+  }
+  // cab
+  mg.fillStyle = '#2f78bd'; mg.fillRect(16, -13, 24, 26); mg.fillStyle = '#9fdcff'; mg.fillRect(32, -10, 6, 20);
+  mg.fillStyle = '#f4f1fa'; mg.fillRect(18, -13, 3, 26); mg.fillStyle = '#ffd34d'; mg.fillRect(39, -12, 2, 4); mg.fillRect(39, 8, 2, 4);
+  mg.strokeStyle = '#15122b'; mg.lineWidth = 2; mg.strokeRect(16, -13, 24, 26);
+  mg.restore();
+}
+const walkers = [{ s: 'robot', a: [300, 470], b: [420, 470], v: 18, t: 0 }, { s: 'blob-groen', a: [560, 470], b: [700, 500], v: 12, t: 0 }, { s: 'robot', a: [700, 300], b: [700, 230], v: 14, t: 0 }];
+function mapDraw(now) {
+  if (!ground) return;
+  const sc = mc.width / MW; mg.setTransform(sc, 0, 0, sc, 0, 0); mg.imageSmoothingEnabled = false;
+  mg.drawImage(ground, 0, 0);
+  // pads: the goal glows
+  const gl = goal(), pulse = (Math.sin(now / 220) + 1) / 2;
+  const pads = [...Object.entries(PUMPER).map(([k, x]) => [x, 344]), ...Object.values(KUNDER).map(k => k.pad)];
+  pads.forEach(([x, y]) => { const on = x === gl[0] && y === gl[1]; mg.strokeStyle = on ? `rgba(255,211,77,${.5 + .5 * pulse})` : 'rgba(244,241,250,.45)'; mg.lineWidth = on ? 4 : 2; mg.setLineDash(on ? [] : [6, 5]); mg.beginPath(); mg.ellipse(x, y, PADR, PADR * .7, 0, 0, 7); mg.stroke(); });
+  mg.setLineDash([]);
+  // names
+  Object.entries(KUNDER).forEach(([id, k]) => mtag(k.navn, k.pad[0], k.pad[1] + (k.lab || 30), '#f4f1fa', id === O.cust ? '#3a9e78' : '#15122b'));
+  // walkers
+  walkers.forEach(w => { const im = IMG[w.s]; if (!im) return; const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), p = (now / 1000 * w.v % (2 * L)) / L, q = p > 1 ? 2 - p : p; mg.drawImage(im, w.a[0] + (w.b[0] - w.a[0]) * q - im.width, w.a[1] + (w.b[1] - w.a[1]) * q - im.height * 2, im.width * 2, im.height * 2); });
+  // click target
+  if (truck.path && truck.tgt) { mg.strokeStyle = '#ffd34d'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(truck.tgt[0] - 6, truck.tgt[1] - 6); mg.lineTo(truck.tgt[0] + 6, truck.tgt[1] + 6); mg.moveTo(truck.tgt[0] + 6, truck.tgt[1] - 6); mg.lineTo(truck.tgt[0] - 6, truck.tgt[1] + 6); mg.stroke(); }
+  drawTruck(truck);
+  // the clock for this trip
+  if (O.leg && S.opt.tid !== 'ingen') {
+    const l = Math.ceil(O.leg.left), low = O.leg.left <= 5, txt = O.leg.left > 0 ? `TID ${l} S` : 'FOR SENT';
+    mg.font = '28px "Jersey 10", Outfit, sans-serif'; const w = mg.measureText(txt).width + 24;
+    mg.fillStyle = '#15122b'; mg.fillRect(MW - w - 12, 10, w, 36); mg.fillStyle = O.leg.left > 0 ? (low && pulse > .5 ? '#ff8a7a' : '#7dffc9') : '#ff8a7a';
+    mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(txt, MW - 12 - w / 2, 29);
+    const f = O.leg.left / O.leg.limit; mg.fillRect(MW - w - 12, 46, w * f, 4);
+  }
+  // arrow over the goal
+  const ay = gl[1] - 56 - 6 * pulse;
+  mg.fillStyle = '#15122b'; mg.beginPath(); mg.moveTo(gl[0] - 14, ay - 3); mg.lineTo(gl[0] + 14, ay - 3); mg.lineTo(gl[0], ay + 17); mg.closePath(); mg.fill();
+  mg.fillStyle = '#ffd34d'; mg.beginPath(); mg.moveTo(gl[0] - 10, ay); mg.lineTo(gl[0] + 10, ay); mg.lineTo(gl[0], ay + 12); mg.closePath(); mg.fill();
+}
+function tick(now) {
+  const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
+  if (mode === 'drive' && !busy && dialogsClosed()) drive(dt);
+  if (mode === 'drive') mapDraw(now);
+  requestAnimationFrame(tick);
+}
+const dialogsClosed = () => $('intro').hidden && $('teach').hidden && $('endP').hidden;
+const MAXV = 190;
+function drive(dt) {
+  const t = truck, up = keys.ArrowUp || keys.w, dn = keys.ArrowDown || keys.s, lf = keys.ArrowLeft || keys.a, rt = keys.ArrowRight || keys.d;
+  if (up || dn || lf || rt) t.path = null;
+  if (t.path && t.path.length) {
+    const wp = t.path[0], last = t.path.length === 1;
+    const dx = wp[0] - t.x, dy = wp[1] - t.y, dist = Math.hypot(dx, dy);
+    if (dist < (last ? 6 : 10)) { t.path.shift(); if (!t.path.length) { t.path = null; t.v = 0; } }
+    else {
+      let da = Math.atan2(dy, dx) - t.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+      t.a += Math.max(-4.5 * dt, Math.min(4.5 * dt, da));
+      const want = Math.abs(da) > .5 ? 30 : last ? Math.min(MAXV, 30 + dist * 2) : Math.min(MAXV, 50 + dist * 2.5);
+      t.v += Math.max(-500 * dt, Math.min(260 * dt, want - t.v));
+    }
+  } else {
+    t.path = null;
+    if (up) t.v = Math.min(MAXV, t.v + 260 * dt); else if (dn) t.v = Math.max(-90, t.v - 320 * dt); else t.v *= Math.pow(.04, dt);
+    if (Math.abs(t.v) < 2 && !up && !dn) t.v = 0;
+    const turn = 2.8 * dt * Math.min(1, Math.abs(t.v) / 60 + .35) * (t.v < 0 ? -1 : 1);
+    const a0 = t.a; if (lf) t.a -= turn; if (rt) t.a += turn;
+    if (blocked(t.x, t.y, t.a) && !blocked(t.x, t.y, a0)) t.a = a0;
+  }
+  // stay on the road: slide along the edge, or stop when driving straight into it
+  const nx = t.x + Math.cos(t.a) * t.v * dt, ny = t.y + Math.sin(t.a) * t.v * dt, ok = (x, y) => onRoad(x, y) && !blocked(x, y, t.a);
+  if (ok(nx, ny)) { t.x = nx; t.y = ny; }
+  else if (ok(nx, t.y)) { t.x = nx; t.v *= .9; }
+  else if (ok(t.x, ny)) { t.y = ny; t.v *= .9; }
+  else t.v = 0;
+  if (O.leg && O.leg.left > 0 && S.opt.tid !== 'ingen') {
+    O.leg.left = Math.max(0, O.leg.left - dt);
+    if (O.leg.left === 0) toast('bad', `Tiden er gået! Kør videre til ${O.stage === 'fill' ? `<b>${PNAVN[O.liq]}</b>` : `<b>${KUNDER[O.cust].navn}</b>`}, men denne tur giver ingen tidsbonus.`);
+  }
+  // pads
+  let hit = null;
+  Object.entries(PUMPER).forEach(([k, x]) => { if (Math.hypot(t.x - x, (t.y - 344) / .8) < PADR) hit = 'p:' + k; });
+  Object.entries(KUNDER).forEach(([k, c]) => { if (Math.hypot(t.x - c.pad[0], (t.y - c.pad[1]) / .8) < PADR) hit = 'k:' + k; });
+  if (hit && hit !== t.inPad) { t.inPad = hit; arrive(hit); } else if (!hit) t.inPad = null;
+}
+// time limit for one trip, from the length of the way along the roads
+const TIDF = { normal: 1, ekstra: 1.7, ingen: 0 };
+function startLeg() {
+  const [gx, gy] = goal(), r = route(truck.x, truck.y, gx, gy);
+  O.leg = { limit: Math.ceil(r.len / 95 + 7) * TIDF[S.opt.tid], left: 0 }; O.leg.left = O.leg.limit;
+}
+// on time? then a small bonus
+function legBonus() {
+  if (!O.leg || S.opt.tid === 'ingen') return '';
+  const ok = O.leg.left > 0; O.leg = null;
+  if (!ok) return ' Turen tog for lang tid, så der er ingen tidsbonus.';
+  S.crys += 2; novaKonto(2); S.vagt.got += 2; S.vagt.tid = (S.vagt.tid || 0) + 1; save(); hud();
+  return ' I nåede det til tiden: +2 krystaller.';
+}
+function stop() { truck.v = 0; truck.path = null; keys = {}; }
+function arrive(id) {
+  const [kind, k] = id.split(':'), cust = KUNDER[O.cust];
+  if (kind === 'p') {
+    if (O.stage === 'deliver') return toast('info', `Tanken er allerede fuld af ${LNAVN[O.liq]}. Kør den ud til <b>${cust.navn}</b>.`);
+    if (k !== O.liq) return toast('help', `Det er ${PNAVN[k]}. ${cust.navn} skal have ${LNAVN[O.liq]}, så kør hen til <b>${PNAVN[O.liq]}</b>.`);
+    stop(); const bonus = legBonus(); return enterPump(bonus);
+  }
+  const c = KUNDER[k];
+  if (k !== O.cust) return toast('info', `${c.navn} har ikke bestilt noget lige nu. ${O.stage === 'fill' ? `Kør til <b>${PNAVN[O.liq]}</b>.` : `Kør tanken ud til <b>${cust.navn}</b>.`}`);
+  if (O.stage === 'fill') { return toast('help', `${c.navn} venter på ${LNAVN[O.liq]}, men tanken er tom. Fyld den ved <b>${PNAVN[O.liq]}</b> først.`); }
+  stop(); deliver();
+}
+function enterPump(bonus) {
+  mode = 'pump'; $('driveV').hidden = true; $('pumpV').hidden = false;
+  resize(); setupPump(); draw();
+  if (bonus) $('fbT').innerHTML = `${bonus.trim()} ${$('fbT').innerHTML}`; scrollTo({ top: $('pumpV').getBoundingClientRect().top + scrollY - 10, behavior: 'smooth' });
+}
+function leavePump() {
+  O.stage = 'deliver'; mode = 'drive'; $('pumpV').hidden = true; $('driveV').hidden = false;
+  mapResize(); orderText(); truck.v = 0; startLeg();
+  toast('good', `Tanken er fuld af ${LNAVN[O.liq]}. Kør den ud til <b>${KUNDER[O.cust].navn}</b>.${S.opt.tid !== 'ingen' ? ` I har ${Math.ceil(O.leg.limit)} sekunder.` : ''}`);
+  scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => mc.focus({ preventScroll: true }), 50);
+}
+// hand over the full tank and get a new, empty one with a new shape
+function deliver() {
+  busy = true; const c = KUNDER[O.cust], t0 = performance.now(), bonus = legBonus();
+  toast('good', `Leveret! ${c.navn} har fået sit ${LNAVN[O.liq]}.${bonus} Tanken bliver stillet af…`);
+  const step = now => {
+    O.fade = Math.min(1, (now - t0) / 900);
+    if (O.fade < 1) return requestAnimationFrame(step);
+    busy = false;
+    if (S.tank >= 8) { O.fade = 0; return endShift(); }
+    S.tank++; save(); newOrder(false); O.fade = 0;
+  };
+  requestAnimationFrame(step);
+}
+function goTo(x, y) { const r = route(truck.x, truck.y, x, y); truck.path = r.pts; truck.tgt = r.pts.length ? r.pts[r.pts.length - 1] : null; }
+$('autoBtn').onclick = () => { const [x, y] = goal(); goTo(x, y); mc.focus({ preventScroll: true }); };
+mc.addEventListener('pointerdown', e => {
+  if (busy) return; const r = mc.getBoundingClientRect();
+  goTo((e.clientX - r.left) / r.width * MW, (e.clientY - r.top) / r.height * MH); mc.focus({ preventScroll: true });
+});
+const KEYMAP = { ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', w: 'w', a: 'a', s: 's', d: 'd', W: 'w', A: 'a', S: 's', D: 'd' };
+addEventListener('keydown', e => {
+  if (mode !== 'drive' || !dialogsClosed() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const k = KEYMAP[e.key]; if (!k) return; keys[k] = true; e.preventDefault();
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) keys[k] = false; });
+addEventListener('blur', () => { keys = {}; });
+addEventListener('resize', () => { starfield($('sky'), 7); if (mode === 'drive') mapResize(); });
+
 /* ---------------- panels and teacher options ---------------- */
 let lastFocus;
 function open(id) { lastFocus = document.activeElement; $(id).hidden = false; const b = $(id).querySelector('.act .btn'); b && b.focus(); }
 function close(id) { $(id).hidden = true; lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true }); }
-$('inGo').onclick = () => { close('intro'); S.seen = true; save(); setTimeout(() => (T.step === 'G' ? $('gIn') : $('vIn')).focus({ preventScroll: true }), 30); };
+$('inGo').onclick = () => { close('intro'); S.seen = true; save(); setTimeout(() => mc.focus({ preventScroll: true }), 30); };
 function showOpts() {
   document.querySelectorAll('#oFig button').forEach(b => b.classList.toggle('on', b.dataset.v === S.opt.fig));
+  document.querySelectorAll('#oTid button').forEach(b => b.classList.toggle('on', b.dataset.v === S.opt.tid));
   $('oLiter').checked = S.opt.liter; $('oG').checked = S.opt.G; $('oCard').checked = S.opt.card;
   $('fcard').hidden = !S.opt.card; $('fLiter').hidden = !S.opt.liter;
 }
 let optChanged = false;
 document.querySelectorAll('#oFig button').forEach(b => b.onclick = () => { S.opt.fig = b.dataset.v; optChanged = true; save(); showOpts(); });
+document.querySelectorAll('#oTid button').forEach(b => b.onclick = () => { S.opt.tid = b.dataset.v; save(); showOpts(); if (O && O.leg && b.dataset.v !== 'ingen') startLeg(); });
 $('oLiter').onchange = e => { S.opt.liter = e.target.checked; optChanged = true; save(); showOpts(); };
 $('oG').onchange = e => { S.opt.G = e.target.checked; optChanged = true; save(); showOpts(); };
 $('oCard').onchange = e => { S.opt.card = e.target.checked; save(); showOpts(); };
-function closeTeach() { close('teach'); if (optChanged && !T.done && !scene.anim) { optChanged = false; newTank(); } optChanged = false; }
+// new settings give a new empty tank, unless the tank is already being filled or is full
+function closeTeach() { close('teach'); if (optChanged && mode === 'drive' && O.stage === 'fill') { newTank(); orderText(); } optChanged = false; }
 $('tBtn').onclick = () => { showOpts(); open('teach'); }; $('tClose').onclick = closeTeach; $('tOk').onclick = closeTeach;
 $('tReset').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('teach').hidden) closeTeach(); });
@@ -709,8 +1021,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('teach'
 ready.then(() => document.fonts && document.fonts.ready).then(() => {
   document.querySelectorAll('canvas.fig').forEach(c => c.getContext('2d').drawImage(IMG.laerer, 0, 0));
   $('cIcon').getContext('2d').drawImage(IMG['krystal-blaa'], 0, 0);
-  showOpts(); resize(); hud(); newTank();
-  if (!S.seen) open('intro');
+  starfield($('sky'), 7); showOpts(); buildGround(); mapResize(); newOrder(true);
+  requestAnimationFrame(tick);
+  if (!S.seen) open('intro'); else mc.focus({ preventScroll: true });
 });
 </script>
 </body>
