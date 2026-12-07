@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tankstationen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+/* Kolonien Nova look, shared base below. Layout: order bubble, the tank yard (canvas: pump, hose, tank with its measures), then the pump computer. */
+:root {
+  --space: #15122b; --space2: #241d45; --cream: #f4f1fa; --ink: #1f1d33; --muted: #5d5a75; --line: #d6d0e6; --white: #ffffff;
+  --cyan: #5fe0d0; --pink: #ff7ac8; --yellow: #ffd34d; --green: #3a9e78; --red: #d9534a; --lilac: #9a82c0; --blue: #2f78bd;
+  --display: "Jersey 10", "Outfit", system-ui, sans-serif;
+  --body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, button.tag:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { position: relative; background: var(--space); color: var(--white); overflow: hidden; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+header.top .wrap { position: relative; padding-block: 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
+.kick { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #b9b3d6; margin-bottom: 2px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 5.6vw, 50px); line-height: .9; margin: 0; letter-spacing: .02em; }
+.stats { display: flex; gap: 10px; font-family: var(--display); font-size: 24px; line-height: 1; }
+.stat { background: var(--space2); border: 3px solid var(--white); padding: 5px 12px 7px; display: flex; align-items: center; gap: 8px; }
+.stat canvas { width: 21px; height: 21px; image-rendering: pixelated; }
+
+footer { margin-top: 18px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; color: #5b3f94; text-decoration: underline; font-size: 14px; }
+
+/* panels */
+.dim { position: fixed; inset: 0; background: rgba(21,18,43,.6); display: grid; place-items: center; padding: 16px; z-index: 20; overflow: auto; }
+.panel { background: var(--cream); border: 4px solid var(--space); box-shadow: 8px 8px 0 var(--space); max-width: 600px; width: 100%; }
+.panel .bar { background: var(--space); color: var(--white); font-family: var(--display); font-size: 28px; line-height: 1; padding: 8px 14px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.panel .bar button { background: transparent; border: 0; color: var(--white); font-family: var(--display); font-size: 26px; padding: 0 4px; }
+.panel .body { display: flex; gap: 14px; padding: 16px; align-items: flex-start; }
+.panel .body > div { min-width: 0; flex: 1; }
+.panel .body p { margin: 6px 0 0; }
+.fig { flex: none; width: 54px; height: 132px; image-rendering: pixelated; }
+.act { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 16px 16px; justify-content: flex-end; }
+.btn { border: 3px solid var(--space); background: var(--green); color: var(--white); font-family: var(--display); font-size: 24px; line-height: 1; padding: 8px 18px 10px; box-shadow: 4px 4px 0 var(--space); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--space); }
+.btn.ghost { background: var(--white); color: var(--space); }
+.btn.small { font-size: 20px; padding: 5px 12px 7px; box-shadow: 3px 3px 0 var(--space); }
+.btn:disabled { background: #cfc9dd; color: #6f6a85; cursor: not-allowed; box-shadow: 2px 2px 0 var(--space); }
+.shop { display: grid; gap: 8px; margin-top: 10px; }
+.item { display: flex; align-items: center; gap: 12px; background: var(--white); border: 3px solid var(--space); padding: 8px 10px; }
+.item .d { flex: 1; min-width: 0; }
+.item .d b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1; display: block; }
+.item .d span { color: var(--muted); font-size: 14px; }
+.swb { width: 40px; height: 40px; border: 3px solid var(--space); font-weight: 800; font-size: 13px; color: var(--space); box-shadow: 2px 2px 0 var(--space); padding: 0; }
+.swb.on { outline: 3px solid var(--space); outline-offset: 2px; }
+.swb:disabled { opacity: .4; cursor: not-allowed; }
+.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1; font-size: .8em; margin: 0 .08em; }
+.fr i { font-style: normal; padding: 0 .14em; }
+.fr i:first-child { border-bottom: .12em solid currentColor; padding-bottom: .06em; margin-bottom: .06em; }
+.fb { padding: 10px 14px; border: 3px solid; font-size: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.fb .t { flex: 1; min-width: 220px; }
+.fb.info { background: var(--white); border-color: var(--line); color: var(--muted); }
+.fb.bad { background: #fbe9e7; border-color: var(--red); color: #6e2219; }
+.fb.good { background: #e1f8f4; border-color: var(--green); color: #1a5a45; }
+.fb.help { background: #fff4d1; border-color: #e6c35a; color: #5c3f00; }
+.fb b { font-weight: 800; }
+main { padding-block: 16px 40px; }
+@media (max-width: 560px) { .panel .body .fig { display: none; } .stats { font-size: 20px; } }
+
+.order { display: flex; gap: 14px; align-items: flex-end; margin-bottom: 14px; }
+.bubble { position: relative; background: var(--white); border: 3px solid var(--space); box-shadow: 4px 4px 0 var(--space); padding: 10px 16px; margin-bottom: 24px; min-width: 0; flex: 1; }
+.bubble::before { content: ""; position: absolute; left: -15px; bottom: 12px; border: 6px solid transparent; border-right: 9px solid var(--space); }
+.bubble .k { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.bubble .o { font-weight: 800; font-size: clamp(19px, 2.8vw, 26px); line-height: 1.2; }
+.bubble .b { color: var(--muted); margin-top: 4px; }
+
+.yard { position: relative; background: var(--space); border: 4px solid var(--space); box-shadow: 6px 6px 0 rgba(21,18,43,.3); }
+#scene { display: block; width: 100%; height: 380px; }
+@media (max-width: 560px) { #scene { height: 320px; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.desk { display: grid; grid-template-columns: 1fr auto; gap: 18px; margin-top: 18px; align-items: start; }
+@media (max-width: 760px) { .desk { grid-template-columns: 1fr; } }
+.comp { background: var(--white); border: 3px solid var(--space); box-shadow: 4px 4px 0 var(--space); padding: 12px 16px; }
+.comp .k, .card .k { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.step { margin-top: 8px; }
+.step .lbl { font-weight: 800; font-size: 18px; }
+.step .lbl small { font-weight: 500; color: var(--muted); font-size: 15px; }
+.lcdrow { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.lcd { display: inline-flex; align-items: baseline; gap: 8px; background: #10261f; border: 3px solid var(--space); padding: 4px 10px 6px; box-shadow: inset 0 0 0 2px #2a5a48; }
+.lcd input { width: 10ch; background: transparent; border: 0; color: #7dffc9; font-family: var(--display); font-size: 36px; line-height: 1; text-align: right; padding: 0; outline: none; }
+.lcd input::placeholder { color: #2f6b55; }
+.lcd span { font-family: var(--display); color: #7dffc9; font-size: 26px; line-height: 1; }
+.lcd:focus-within { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.lcd.off { opacity: .55; }
+/* the pump lever */
+.lever { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font-family: var(--display); font-size: 24px; color: var(--space); }
+.lever .base { position: relative; width: 46px; height: 62px; flex: none; }
+.lever .slot { position: absolute; left: 19px; top: 4px; width: 8px; height: 54px; background: var(--space); }
+.lever .knob { position: absolute; left: 7px; top: 0; width: 32px; height: 22px; background: var(--red); border: 3px solid var(--space); box-shadow: 3px 3px 0 var(--space); transition: top .25s ease; }
+.lever.down .knob { top: 38px; }
+.lever .txt { border: 3px solid var(--space); background: var(--yellow); padding: 6px 12px 8px; box-shadow: 4px 4px 0 var(--space); line-height: 1; }
+.lever:disabled { cursor: not-allowed; }
+.lever:disabled .txt { background: #cfc9dd; color: #6f6a85; box-shadow: 2px 2px 0 var(--space); }
+.lever:disabled .knob { background: #cfc9dd; }
+.lever:not(:disabled):active .txt { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--space); }
+.lever:focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+.card { background: #fff4d1; border: 3px solid var(--space); box-shadow: 4px 4px 0 var(--space); padding: 10px 14px; max-width: 330px; font-size: 15px; }
+.card p { margin: 6px 0 0; }
+.card b { font-weight: 800; }
+#fb { margin-top: 14px; }
+.comp .fb { margin-left: -4px; margin-right: -4px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.seg button { border: 3px solid var(--space); background: var(--white); padding: 4px 10px; font-weight: 600; }
+.seg button.on { background: var(--space); color: var(--white); }
+.opt { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
+.opt input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: #241d45; }
+.teach h3 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 14px 0 0; line-height: 1; }
+</style>
+</head>
+<body>
+<header class="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div><div class="kick">Kolonien Nova · Rumfang</div><h1>Tankstationen</h1></div>
+    <div class="stats">
+      <div class="stat"><span>Tank</span><span id="sTank">1</span><span>/ 8</span></div>
+      <div class="stat" title="Krystaller"><canvas id="cIcon" width="7" height="7" aria-hidden="true"></canvas><span id="sCrys">0</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="order">
+    <canvas class="fig" width="18" height="44" aria-hidden="true"></canvas>
+    <div class="bubble"><div class="k" id="oKick">Ordre</div><div class="o" id="oText">…</div><div class="b" id="oSub"></div></div>
+  </div>
+
+  <div class="yard">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <p class="sr" id="sceneTxt" aria-live="polite"></p>
+  </div>
+
+  <div class="desk">
+    <div class="comp">
+      <div class="k">Pumpecomputer</div>
+      <div class="step" id="gStep" hidden>
+        <div class="lbl">Først grundfladen: hvor stor er G? <small id="gHelp"></small></div>
+        <div class="lcdrow">
+          <label class="lcd"><input id="gIn" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Grundfladen"><span id="gU">cm²</span></label>
+          <button class="btn small" id="gBtn">Tjek</button>
+        </div>
+      </div>
+      <div class="step" id="vStep">
+        <div class="lbl">Hvor meget skal der pumpes i tanken? <small>Regn tankens rumfang ud.</small></div>
+        <div class="lcdrow">
+          <label class="lcd" id="vLcd"><input id="vIn" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Mængde der skal pumpes"><span id="vU">cm³</span></label>
+          <button class="lever" id="lever"><span class="base" aria-hidden="true"><span class="slot"></span><span class="knob"></span></span><span class="txt">Træk i håndtaget</span></button>
+        </div>
+      </div>
+      <div class="fb info" id="fb"><div class="t" id="fbT">…</div><button class="btn small" id="fbBtn" hidden>Næste tank</button></div>
+    </div>
+    <div class="card" id="fcard">
+      <div class="k">Husk</div>
+      <p><b>Kasse:</b> V = l · b · h</p>
+      <p><b>Cylinder:</b> V = r · r · π · h &nbsp;(π = 3,14)</p>
+      <p><b>Radius</b> er halvdelen af diameteren.</p>
+      <p id="fLiter"><b>Liter:</b> 1 dm³ = 1 liter · 1 m³ = 1000 liter · 1000 cm³ = 1 liter</p>
+    </div>
+  </div>
+
+  <footer><span>Krystaller og rekord gemmes i denne browser på denne computer. Brug gerne lommeregner og kladdepapir.</span><button class="linkbtn" id="tBtn">Til læreren</button></footer>
+</main>
+
+<div class="dim" id="intro" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inT">
+    <div class="bar"><span id="inT">Kaptajnens log: tankstationen</span></div>
+    <div class="body"><canvas class="fig" width="18" height="44" aria-hidden="true"></canvas><div>
+      <p style="margin-top:0">Kolonien skal bruge vand, ilt og brændstof, og I har vagten på tankstationen.</p>
+      <p>Hver tank skal fyldes <b>helt op</b>. Pumpen er gammel og stopper ikke af sig selv, så I skal selv regne ud, hvor meget tanken kan rumme. Det er tankens <b>rumfang</b>.</p>
+      <p>Aflæs målene på tanken, regn rumfanget ud, skriv det i pumpecomputeren, og træk i håndtaget. Pumper I for meget, løber tanken over. Pumper I for lidt, bliver den ikke fuld.</p>
+      <p>Læg mærke til, om pumpen måler i cm³, m³ eller liter. Brug gerne lommeregner.</p>
+    </div></div>
+    <div class="act"><button class="btn" id="inGo">Start vagten</button></div>
+  </div>
+</div>
+
+<div class="dim" id="endP" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="eT">
+    <div class="bar"><span id="eT">Vagten er slut</span></div>
+    <div class="body"><canvas class="fig" width="18" height="44" aria-hidden="true"></canvas><div><p style="margin-top:0" id="eText"></p></div></div>
+    <div class="act"><button class="btn" id="eGo">Ny vagt</button></div>
+  </div>
+</div>
+
+<div class="dim" id="teach" hidden>
+  <div class="panel teach" role="dialog" aria-modal="true" aria-labelledby="tT">
+    <div class="bar"><span id="tT">Til læreren</span><button id="tClose" aria-label="Luk">✕</button></div>
+    <div class="body"><div>
+      <p style="margin-top:0"><b>Mål:</b> Jeg kan beregne rumfanget af kasser og cylindre. Jeg kan bruge radius og diameter. Jeg kan omregne mellem rumfangsenheder og liter.</p>
+      <p>Eleven aflæser tankens mål, regner rumfanget ud og pumper netop den mængde. Et forkert svar ses med det samme: tanken løber over eller bliver ikke fuld, og eleven får et tip, der passer til fejlen (fx diameter brugt som radius, glemt højden, glemt at omregne til liter). Efter to forkerte forsøg viser pumpecomputeren hele udregningen. π = 3,14. Svar regnet med lommeregnerens π eller afrundet til hele tal godkendes også.</p>
+      <p>Sværhedsgraden følger eleven for kasser og cylindre hver for sig, uden at eleven kan se det: fra små hele tal og radius, over diameter og større tal, til omregning til liter, decimaltal og blandede enheder (fx m og cm i samme tank). En vagt er 8 tanke.</p>
+      <h3>Figurer</h3>
+      <div class="seg" id="oFig"><button data-v="begge">Kasser og cylindre</button><button data-v="kasse">Kun kasser</button><button data-v="cyl">Kun cylindre</button></div>
+      <label class="opt"><input type="checkbox" id="oLiter"><span>Omregning til liter (fra de svære opgaver)</span></label>
+      <label class="opt"><input type="checkbox" id="oG"><span>Grundfladen først i alle opgaver (ekstra støtte). Ellers kun i de letteste.</span></label>
+      <label class="opt"><input type="checkbox" id="oCard"><span>Vis huskekortet med formlerne</span></label>
+      <p class="note"><button class="linkbtn" id="tReset">Nulstil alt på denne computer</button></p>
+    </div></div>
+    <div class="act"><button class="btn" id="tOk">Luk</button></div>
+  </div>
+</div>
+
+<script>
+/* ======================================================================
+   TANKSTATIONEN – rumfang af kasser og cylindre. makeTask(shape, l) laver en
+   tank ud fra et skjult niveau 0-3 (hver figur for sig). π = 3,14.
+   Mål er {v, u}; alt regnes om til én regneenhed, før der ganges.
+   ====================================================================== */
+// ==GEN==
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const P = a => a[Math.floor(Math.random() * a.length)];
+const PI = 3.14;
+const U = { cm: .1, dm: 1, m: 10 };                 // length in dm
+const rnd = x => Math.round(x * 1e6) / 1e6;
+const UNIT3 = { cm: 'cm³', dm: 'dm³', m: 'm³', L: 'liter' };
+const UNIT2 = { cm: 'cm²', dm: 'dm²', m: 'm²' };
+const M = (v, u) => ({ v: rnd(v), u });
+const steps = (a, b, s) => { const r = []; for (let x = a; x <= b + 1e-9; x += s) r.push(rnd(x)); return r; };
+
+function makeTask(shape, l, liter) {
+  for (let t = 0; t < 500; t++) {
+    const k = shape === 'kasse' ? boxDims(l, liter) : cylDims(l, liter);
+    const T = finish(shape, k.d, k.ans);
+    if (T.V <= 0 || T.V > 400000) continue;
+    if (k.ans === 'L' && T.V < 1) continue;
+    return T;
+  }
+}
+function boxDims(l, liter) {
+  const L = liter && l >= 2 && Math.random() < .65;
+  if (l === 0) { const u = P(['cm', 'm']); return { d: { l: M(R(3, 9), u), b: M(R(2, 6), u), h: M(R(2, 8), u) }, ans: u }; }
+  if (l === 1) { const u = P(['cm', 'dm', 'm']); return { d: { l: M(R(6, 20), u), b: M(R(3, 12), u), h: M(R(4, 15), u) }, ans: u }; }
+  if (l === 2) {
+    if (L) {
+      const v = R(0, 2);
+      if (v === 0) return { d: { l: M(R(3, 12), 'dm'), b: M(R(2, 8), 'dm'), h: M(R(3, 10), 'dm') }, ans: 'L' };
+      if (v === 1) return { d: { l: M(P(steps(20, 80, 10)), 'cm'), b: M(P(steps(10, 40, 10)), 'cm'), h: M(P(steps(10, 50, 10)), 'cm') }, ans: 'L' };
+      return { d: { l: M(R(2, 5), 'm'), b: M(R(1, 3), 'm'), h: M(R(1, 3), 'm') }, ans: 'L' };
+    }
+    const u = P(['cm', 'dm', 'm']); return { d: { l: M(R(2, 12) + .5, u), b: M(R(2, 8), u), h: M(R(2, 10), u) }, ans: u };
+  }
+  if (L) {
+    const v = R(0, 2);
+    if (v === 0) return { d: { l: M(P([1, 1.2, 1.5, 2, 2.5]), 'm'), b: M(P(steps(30, 80, 10)), 'cm'), h: M(P(steps(40, 100, 10)), 'cm') }, ans: 'L' };
+    if (v === 1) return { d: { l: M(R(3, 9) + .5, 'dm'), b: M(R(2, 6) + .5, 'dm'), h: M(R(3, 8), 'dm') }, ans: 'L' };
+    return { d: { l: M(P([1.5, 2.5, 3.5]), 'm'), b: M(P([1, 1.2, 2]), 'm'), h: M(P([.5, 1.5, 2]), 'm') }, ans: 'L' };
+  }
+  const u = P(['cm', 'dm', 'm']); return { d: { l: M(R(2, 9) + .5, u), b: M(R(2, 6) + P([.2, .4, .5]), u), h: M(R(2, 9), u) }, ans: u };
+}
+function cylDims(l, liter) {
+  const L = liter && l >= 2 && Math.random() < .65, dia = l >= 1 && Math.random() < .5;
+  const rd = (r, u) => dia ? { d: M(2 * r, u) } : { r: M(r, u) };
+  if (l === 0) { const u = P(['cm', 'm']); return { d: Object.assign({ r: M(R(1, 5), u) }, { h: M(R(2, 10), u) }), ans: u }; }
+  if (l === 1) { const u = P(['cm', 'dm', 'm']); return { d: Object.assign(rd(R(2, 10), u), { h: M(R(3, 20), u) }), ans: u }; }
+  if (l === 2) {
+    if (L) {
+      const v = R(0, 2);
+      if (v === 0) return { d: Object.assign(rd(R(1, 6), 'dm'), { h: M(R(2, 12), 'dm') }), ans: 'L' };
+      if (v === 1) return { d: Object.assign(rd(P([5, 10, 15, 20, 25]), 'cm'), { h: M(P(steps(10, 60, 10)), 'cm') }), ans: 'L' };
+      return { d: Object.assign(rd(R(1, 3), 'm'), { h: M(R(1, 5), 'm') }), ans: 'L' };
+    }
+    const u = P(['cm', 'dm', 'm']); return { d: Object.assign(rd(R(1, 8) + .5, u), { h: M(R(2, 15), u) }), ans: u };
+  }
+  if (L) {
+    const v = R(0, 1);
+    if (v === 0) return { d: { d: M(P([.6, .8, 1, 1.2, 1.4, 2]), 'm'), h: M(P(steps(50, 150, 10)), 'cm') }, ans: 'L' };
+    return { d: Object.assign(rd(R(1, 5) + .5, 'dm'), { h: M(R(3, 9) + .5, 'dm') }), ans: 'L' };
+  }
+  const u = P(['cm', 'dm', 'm']); return { d: Object.assign(rd(R(1, 6) + .5, u), { h: M(R(2, 12) + .5, u) }), ans: u };
+}
+// one unit for all measures? then it is the working unit (eu); otherwise dm
+function finish(shape, d, ans) {
+  const us = new Set(Object.values(d).map(x => x.u)), same = us.size === 1;
+  const eu = same ? [...us][0] : 'dm';
+  const cv = x => rnd(x.v * U[x.u] / U[eu]);
+  let G, V, r;
+  if (shape === 'kasse') G = rnd(cv(d.l) * cv(d.b));
+  else { r = d.r ? cv(d.r) : rnd(cv(d.d) / 2); G = rnd(r * r * PI); }
+  const Veu = rnd(G * cv(d.h));
+  V = ans === 'L' ? rnd(Veu * Math.pow(U[eu], 3)) : Veu;      // dm³ = liter
+  return { shape, d, ans, eu, same, G, Veu, V, r, hh: cv(d.h), cv };
+}
+// ==/GEN==
+
+/* ---------------- numbers ---------------- */
+function fmt(x) {
+  x = rnd(x); const neg = x < 0; x = Math.abs(x);
+  let [i, f] = (Math.round(x * 1000) / 1000).toString().split('.');
+  if (i.length > 4) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (neg ? '−' : '') + i + (f ? ',' + f : '');
+}
+const mstr = m => `${fmt(m.v)} ${m.u}`;
+function parseNum(s) {
+  s = s.trim().replace(/\s/g, '').replace(/−/g, '-');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^-?\d*\.?\d+$/.test(s)) return null;
+  return parseFloat(s);
+}
+const near = (x, y) => Math.abs(x - y) <= Math.max(Math.abs(y) * .005, .01);
+
+/* ---------------- state ---------------- */
+const KEY = 'tankstationen-v1';
+const LV = () => ({ l: 0, st: 0, mi: 0 });
+const DEF = () => ({ crys: 0, tank: 1, vagt: { perf: 0, got: 0 }, lvl: { kasse: LV(), cyl: LV() }, rec: null, seen: false, opt: { fig: 'begge', liter: true, G: false, card: true } });
+let S = DEF();
+try { const o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; S = Object.assign(DEF(), o); S.opt = Object.assign(DEF().opt, o.opt || {}); S.lvl = Object.assign(DEF().lvl, o.lvl || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+function record(shape, ok) {
+  const s = S.lvl[shape];
+  if (ok) { s.st++; s.mi = 0; if (s.st >= 3 && s.l < 3) { s.l++; s.st = 0; } }
+  else { s.st = 0; s.mi++; if (s.mi >= 2 && s.l > 0) { s.l--; s.mi = 0; } }
+}
+
+/* ---------------- sprites ---------------- */
+const SPR = {"laerer":{"w":18,"h":44,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAsCAYAAABovuiKAAABvUlEQVR42mNkwAG0VZX/o4tdvX2XEZd6RmIMIMZAJlINwaWOiVRDcKlnYqASYEEXONoUA2db1y3BEEMWxxrY2qrK/9E14APWdUtQAp2RgYGB4WZ32v+gWXsZPnzjQ42dHj9EmJRsQpET4PrEsC7NmUG9dBYjiteONsUwaJdsYnjy5BwDAwMDg4yMEYZmZLmjTTEML588xx1GDAwMDMqq+gwMDMxYXQSTwxlGH5bX/0fWADPk5ZPnDOIykgzY5AQiGxmJDmxkg/AFNhOhaMVlCN7oR09PR1cfQGgOdcAwACP6ycki6AYxEVNEEFMCMBFb3hBSx0izgg0ZwNIWepoh2qBvr8/DDdCxjGe4cnwhXI5L1BCrHiZ0A5ANQTaMkBombK4gBqCrp1oJiWLQ8yc3idaIrpY2LhpcBv3as4FB+MZ1osLp+ZObDMI3rqMkWIyi1jW0Datm5LTEwMDAcK45EH/KVlLRIyo93btziXFgAltCUmaQRf+xw9sY0cNjiCXIUYOIN4iYBIhNDYZBL54/IWgQNjXw3C8tbfifgYGB4ed37Jp/fkdtXMHUP316nhGe+7nVHUIpCZ+vNw+sBgAYpsZCbyk5GgAAAABJRU5ErkJggg=="]},"krystal-blaa":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR42mNgQALxDy78Z8AG4h9c+L//x4f/yAqYGHCA+AcX/jNhMyr+wYX/CRIKEJ37f3zAahdWYxMkFBgWvHjAwCgtbfgfl70AFqoeqJzBKQcAAAAASUVORK5CYII="]},"robot":{"w":7,"h":9,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAX0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTDNi8geFaLUUHY3TF1+4fOAsAZsQfUv0d1IsAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAZ0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTOL0A47MwMDAw8LPxm/ArOhgjyZs8ZWBgAABl3R1pvgkFywAAAABJRU5ErkJggg=="]}};
+const IMG = {};
+const ready = Promise.all(Object.entries(SPR).map(([n, s]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.src = s.f[0]; })));
+function starfield(c, seed) {
+  const r = c.getBoundingClientRect(), w = Math.max(1, Math.ceil(r.width / 3)), h = Math.max(1, Math.ceil(r.height / 3));
+  c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#15122b'; g.fillRect(0, 0, w, h);
+  let s = seed; const RR = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < w * h / 40; i++) { g.fillStyle = RR() < .2 ? '#ffd34d' : RR() < .5 ? '#8f86c0' : '#ffffff'; g.fillRect(Math.floor(RR() * w), Math.floor(RR() * h), 1, 1); }
+}
+
+/* ---------------- liquids and orders ---------------- */
+const LIQ = {
+  vand: { c: '#3d9be0', s: '#9fdcff', navn: 'vandtanken', ord: ['Drivhuset skal vandes. Fyld vandtanken helt op.', 'Boligkuplerne mangler drikkevand. Fyld vandtanken helt op.', 'Vandværket skal have en ny tank fyldt. Fyld den helt op.'] },
+  ilt: { c: '#3fc9b6', s: '#b8fff3', navn: 'ilttanken', ord: ['Boligkuplerne mangler ilt. Fyld ilttanken helt op.', 'Rumdragterne skal have ilt til en tur ud. Fyld ilttanken helt op.', 'Drivhuset bruger ilt om natten. Fyld ilttanken helt op.'] },
+  braend: { c: '#ef8a2e', s: '#ffd34d', navn: 'brændstoftanken', ord: ['Raketten på rumhavnen skal tankes. Fyld brændstoftanken helt op.', 'Roveren skal ud til Krystalskoven. Fyld brændstoftanken helt op.', 'Radarstationens generator mangler brændstof. Fyld tanken helt op.'] },
+};
+
+/* ---------------- game ---------------- */
+const $ = id => document.getElementById(id);
+let T = null, fbAct = null;
+function say(kind, html, btn, act) { $('fb').className = 'fb ' + kind; $('fbT').innerHTML = html; $('fbBtn').hidden = !btn; if (btn) $('fbBtn').textContent = btn; fbAct = act; }
+$('fbBtn').onclick = () => fbAct && fbAct();
+function hud() { $('sTank').textContent = S.tank; $('sCrys').textContent = S.crys; }
+let lastShape = null;
+function pickShape() {
+  if (S.opt.fig !== 'begge') return S.opt.fig;
+  // mostly alternate, sometimes the same twice
+  if (lastShape && Math.random() < .7) return lastShape === 'kasse' ? 'cyl' : 'kasse';
+  return P(['kasse', 'cyl']);
+}
+function descr(t) {
+  const d = t.d;
+  if (t.shape === 'kasse') return `Tanken er formet som en kasse: længde ${mstr(d.l)}, bredde ${mstr(d.b)}, højde ${mstr(d.h)}.`;
+  return `Tanken er en cylinder: ${d.r ? 'radius ' + mstr(d.r) : 'diameter ' + mstr(d.d)}, højde ${mstr(d.h)}.`;
+}
+function newTank() {
+  const shape = pickShape(); lastShape = shape;
+  T = makeTask(shape, S.lvl[shape].l, S.opt.liter);
+  T.liq = P(Object.keys(LIQ)); T.tries = 0; T.firstOk = true; T.done = false;
+  T.askG = T.same && (S.lvl[shape].l === 0 || S.opt.G);
+  T.step = T.askG ? 'G' : 'V';
+  $('oKick').textContent = `Tank ${S.tank} af 8`;
+  $('oText').textContent = P(LIQ[T.liq].ord);
+  $('oSub').textContent = `Pumpen måler i ${UNIT3[T.ans]}. ${T.ans === 'L' ? 'Husk at regne om til liter.' : ''}`;
+  $('sceneTxt').textContent = descr(T);
+  $('gStep').hidden = !T.askG; $('gU').textContent = UNIT2[T.eu] || '';
+  $('gHelp').textContent = T.shape === 'kasse' ? 'Grundfladen er l · b.' : 'Grundfladen er en cirkel: r · r · π.';
+  $('gIn').value = ''; $('vIn').value = ''; $('vU').textContent = UNIT3[T.ans];
+  $('gIn').disabled = false; $('gBtn').disabled = false;
+  setV(!T.askG);
+  scene.level = 0; scene.spill = 0; scene.shown = 0; scene.full = false; scene.anim = null; scene.res = null;
+  if (T.askG) say('info', 'Start med grundfladen. Skriv den i pumpecomputeren, og tryk Tjek.', null);
+  else say('info', 'Aflæs målene på tanken, regn rumfanget ud, skriv det i pumpecomputeren, og træk i håndtaget.', null);
+  hud(); draw();
+}
+function setV(on) { $('vIn').disabled = !on; $('lever').disabled = !on; $('vLcd').classList.toggle('off', !on); if (on) setTimeout(() => $('vIn').focus({ preventScroll: true }), 30); }
+
+/* grundflade step */
+function checkG() {
+  if (T.step !== 'G') return;
+  const x = parseNum($('gIn').value);
+  if (x === null) { say('help', 'Skriv et tal. Brug komma til decimaler, fx 12,56.', null); return; }
+  if (near(x, T.G) || (T.shape === 'cyl' && near(x, rnd(T.r * T.r * Math.PI)))) {
+    T.step = 'V'; T.tries = 0; $('gIn').disabled = true; $('gBtn').disabled = true; setV(true);
+    say('good', `Rigtigt: G = ${fmt(T.G)} ${UNIT2[T.eu]}. Gang nu grundfladen med højden, så har I rumfanget.`, null);
+    return;
+  }
+  T.tries++; T.firstOk = false;
+  if (T.tries === 1) { say('help', 'Det passer ikke helt. ' + hintG(x), null); return; }
+  T.step = 'V'; $('gIn').value = fmt(T.G); $('gIn').disabled = true; $('gBtn').disabled = true; setV(true); T.tries = 0;
+  say('help', `Pumpecomputeren regner grundfladen: ${explainG()}. Gang den med højden for at få rumfanget.`, null);
+}
+function hintG(x) {
+  if (T.shape === 'kasse') return near(x, T.cv(T.d.l) + T.cv(T.d.b)) ? 'I har lagt sammen. Grundfladen er l · b, så I skal gange.' : 'Grundfladen er bunden af kassen: l · b.';
+  const r = T.r;
+  if (T.d.d && near(x, rnd(4 * r * r * PI))) return `I har vist brugt diameteren som radius. Radius er halvdelen af diameteren: ${fmt(2 * r)} : 2 = ${fmt(r)}.`;
+  if (near(x, rnd(2 * r * PI))) return 'I har regnet 2 · r · π. Det er omkredsen. Grundfladen er r · r · π.';
+  if (near(x, rnd(r * r))) return 'I har glemt at gange med π = 3,14.';
+  return `Grundfladen er en cirkel: r · r · π.${T.d.d ? ' Find radius først: den er halvdelen af diameteren.' : ''}`;
+}
+function explainG() {
+  const e = T.eu, u2 = UNIT2[e];
+  if (T.shape === 'kasse') return `G = l · b = ${fmt(T.cv(T.d.l))} · ${fmt(T.cv(T.d.b))} = ${fmt(T.G)} ${u2}`;
+  return `${T.d.d ? `r = ${fmt(T.cv(T.d.d))} : 2 = ${fmt(T.r)} ${e}. ` : ''}G = r · r · π = ${fmt(T.r)} · ${fmt(T.r)} · 3,14 = ${fmt(T.G)} ${u2}`;
+}
+$('gBtn').onclick = checkG; $('gIn').addEventListener('keydown', e => { if (e.key === 'Enter') checkG(); });
+
+/* pumping */
+function pump() {
+  if (T.step !== 'V' || T.done || scene.anim) return;
+  const x = parseNum($('vIn').value);
+  if (x === null) { say('help', 'Skriv et tal i pumpecomputeren først. Brug komma til decimaler, fx 141,3.', null); return; }
+  if (x <= 0) { say('help', 'Pumpen skal have et tal, der er større end 0.', null); return; }
+  const ok = near(x, T.V) || near(x, piV());
+  $('lever').classList.add('down'); setV(false);
+  scene.level = 0; scene.spill = 0; scene.full = false; scene.res = null;
+  const ratio = ok ? 1 : x / T.V;
+  animate(ratio, x, () => {
+    $('lever').classList.remove('down');
+    if (ok) return success();
+    T.tries++; T.firstOk = false; scene.res = ratio > 1 ? 'over' : 'under'; draw();
+    const what = ratio > 1 ? `Tanken løb over! I pumpede for meget.` : `Tanken blev ikke fuld. I pumpede for lidt.`;
+    if (T.tries === 1) { say('bad', `${what} ${hintV(x)} Ret tallet, og træk i håndtaget igen.`, null); setV(true); $('vIn').select(); return; }
+    say('help', `${what} Pumpecomputeren regner selv: ${explainV()}`, 'Fyld tanken rigtigt', () => {
+      $('vIn').value = fmt(T.V); $('fbBtn').hidden = true; scene.level = 0; scene.spill = 0; scene.res = null;
+      animate(1, T.V, () => finishTank(false));
+    });
+  });
+}
+// a pupil who uses the calculator's π gets a tiny bit more; that is fine
+function piV() { return T.shape === 'cyl' ? rnd(T.V / PI * Math.PI) : T.V; }
+function hintV(x) {
+  const t = T, d = t.d, toAns = v => t.ans === 'L' ? rnd(v * Math.pow(U[t.eu], 3)) : v;
+  if (t.ans === 'L' && t.same && t.eu !== 'dm' && near(x, t.Veu)) return `Rumfanget er rigtigt i ${UNIT3[t.eu]}, men pumpen måler i liter. ${t.eu === 'cm' ? '1000 cm³ = 1 liter.' : '1 m³ = 1000 liter.'}`;
+  if (t.ans === 'L' && (near(x, t.V * 1000) || near(x, t.V / 1000) || near(x, t.V * 1e6) || near(x, t.V / 1e6))) return 'Tjek omregningen til liter: 1 dm³ = 1 liter, 1 m³ = 1000 liter og 1000 cm³ = 1 liter.';
+  if (!t.same) {
+    const raw = t.shape === 'kasse' ? d.l.v * d.b.v * d.h.v : (d.r ? d.r.v * d.r.v : d.d.v * d.d.v / 4) * PI * d.h.v;
+    if (near(x, rnd(raw)) || near(x, rnd(raw * 1000)) || near(x, rnd(raw / 1000))) return 'Målene står i forskellige enheder. Regn dem om til samme enhed, før I ganger. Regner I i dm, får I svaret direkte i liter.';
+  }
+  if (near(x, toAns(t.G))) return 'I har fundet grundfladen. Husk at gange med højden.';
+  if (t.shape === 'cyl') {
+    const r = t.r;
+    if (d.d && near(x, t.V * 4)) return `I har vist brugt diameteren som radius. Radius er halvdelen af diameteren: ${mstr(d.d)} : 2.`;
+    if (Math.abs(r - 2) > 1e-9 && near(x, toAns(rnd(2 * r * PI * t.hh)))) return 'I har regnet med 2 · r · π, og det er omkredsen. Grundfladen er r · r · π.';
+    if (near(x, rnd(t.V / PI))) return 'I har glemt at gange med π = 3,14.';
+    if (near(x, rnd(t.V / PI * 2 * PI)) || near(x, rnd(t.V * 2))) return 'Tjek grundfladen: den er r · r · π.';
+  } else {
+    if (near(x, toAns(t.cv(d.l) + t.cv(d.b) + t.cv(d.h)))) return 'I har lagt målene sammen. Rumfanget af en kasse er l · b · h, så I skal gange.';
+  }
+  for (const f of [10, 100, 1000]) if (near(x, t.V * f) || near(x, t.V / f)) return 'Tallet er rigtigt, men kommaet står forkert. Tjek udregningen igen.';
+  return t.shape === 'kasse' ? 'Tjek udregningen: V = l · b · h.' : `Tjek udregningen: V = r · r · π · h.${d.d ? ' Husk at finde radius først.' : ''}`;
+}
+function explainV() {
+  const t = T, d = t.d, e = t.eu, u3 = UNIT3[e];
+  let s = '';
+  if (!t.same) s += `Først samme enhed: ${Object.values(d).filter(m => m.u !== 'dm').map(m => `${mstr(m)} = ${fmt(t.cv(m))} dm`).join(', ')}. `;
+  if (t.shape === 'kasse') s += `V = l · b · h = ${fmt(t.cv(d.l))} · ${fmt(t.cv(d.b))} · ${fmt(t.hh)} = ${fmt(t.Veu)} ${u3}`;
+  else s += `${d.d ? `r = ${fmt(t.cv(d.d))} : 2 = ${fmt(t.r)} ${e}. ` : ''}V = r · r · π · h = ${fmt(t.r)} · ${fmt(t.r)} · 3,14 · ${fmt(t.hh)} = ${fmt(t.Veu)} ${u3}`;
+  if (t.ans === 'L') s += e === 'dm' ? ` = ${fmt(t.V)} liter (1 dm³ = 1 liter).` : e === 'cm' ? `. 1000 cm³ = 1 liter, så det er ${fmt(t.V)} liter.` : `. 1 m³ = 1000 liter, så det er ${fmt(t.V)} liter.`;
+  else s += '.';
+  return s;
+}
+function success() { finishTank(T.firstOk); }
+function finishTank(first) {
+  T.done = true;
+  const gain = T.firstOk ? 10 : T.tries <= 1 ? 5 : 2;
+  record(T.shape, T.firstOk);
+  S.crys += gain; S.vagt.got += gain; if (T.firstOk) S.vagt.perf++; save(); hud();
+  scene.full = true; draw();
+  const nav = LIQ[T.liq].navn;
+  let html = T.firstOk ? `Præcis! ${nav[0].toUpperCase() + nav.slice(1)} er helt fuld med ${fmt(T.V)} ${UNIT3[T.ans]}. +${gain} krystaller.`
+    : T.tries <= 1 ? `Sådan! Nu er tanken helt fuld: ${fmt(T.V)} ${UNIT3[T.ans]}. +${gain} krystaller.`
+    : `Tanken er fuld. +${gain} krystaller. Næste gang klarer I den selv.`;
+  say(T.firstOk || T.tries <= 1 ? 'good' : 'info', html, S.tank < 8 ? 'Næste tank' : 'Afslut vagten', nextTank);
+  $('fbBtn').focus({ preventScroll: true });
+}
+function nextTank() {
+  if (S.tank >= 8) {
+    const p = S.vagt.perf, rec = S.rec === null || p > S.rec; if (rec) S.rec = p;
+    $('eText').innerHTML = `Alle 8 tanke er fyldt. I fyldte ${p} af dem helt præcist i første forsøg og tjente ◆ ${S.vagt.got} krystaller.${rec ? ' Det er jeres bedste vagt!' : ` Jeres bedste vagt er ${S.rec} af 8.`}`;
+    save(); open('endP'); return;
+  }
+  S.tank++; save(); newTank(); scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('eGo').onclick = () => { close('endP'); S.tank = 1; S.vagt = { perf: 0, got: 0 }; save(); newTank(); };
+$('lever').onclick = pump; $('vIn').addEventListener('keydown', e => { if (e.key === 'Enter') pump(); });
+
+/* ---------------- the yard: pump, hose and tank on a canvas ---------------- */
+const cv = $('scene'), g = cv.getContext('2d');
+const scene = { level: 0, spill: 0, shown: 0, full: false, anim: null, W: 0, H: 0, stars: [] };
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); scene.W = r.width; scene.H = r.height;
+  let s = 11; const RR = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  scene.stars = []; for (let i = 0; i < r.width * r.height / 900; i++) scene.stars.push([RR() * r.width, RR() * (r.height - 60), RR() < .2 ? '#ffd34d' : RR() < .5 ? '#8f86c0' : '#ffffff']);
+  starfield($('sky'), 7);
+  if (T) draw();
+}
+addEventListener('resize', resize);
+function animate(ratio, amount, done) {
+  const t0 = performance.now(), fillT = 1500 * Math.min(1, ratio) + 200, spillT = ratio > 1 ? 900 : 0;
+  scene.anim = true;
+  const step = now => {
+    const e = now - t0;
+    const p = Math.min(1, e / fillT);
+    scene.level = Math.min(1, ratio) * easeOut(p);
+    scene.shown = amount * Math.min(1, e / (fillT + spillT));
+    scene.spill = ratio > 1 ? Math.min(1, Math.max(0, (e - fillT) / spillT)) * Math.min(1.2, ratio - 1) : 0;
+    draw();
+    if (e < fillT + spillT) requestAnimationFrame(step); else { scene.anim = null; scene.shown = amount; draw(); done && done(); }
+  };
+  requestAnimationFrame(step);
+}
+const easeOut = p => 1 - Math.pow(1 - p, 2);
+
+function px(x) { return Math.round(x); }
+function label(text, x, y, align, col) {
+  g.font = '22px "Jersey 10", Outfit, sans-serif'; g.textBaseline = 'middle';
+  const w = g.measureText(text).width + 12, h = 24;
+  let lx = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  lx = Math.max(4, Math.min(scene.W - w - 4, lx));
+  g.fillStyle = '#15122b'; g.fillRect(px(lx), px(y - h / 2), w, h);
+  g.strokeStyle = col || '#ffd34d'; g.lineWidth = 2; g.strokeRect(px(lx) + 1, px(y - h / 2) + 1, w - 2, h - 2);
+  g.fillStyle = col || '#ffd34d'; g.textAlign = 'left'; g.fillText(text, lx + 6, y + 1);
+}
+function dimLine(x1, y1, x2, y2) {
+  g.strokeStyle = '#ffd34d'; g.lineWidth = 2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1), n = [-Math.sin(a) * 5, Math.cos(a) * 5];
+  [[x1, y1], [x2, y2]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - n[0], y - n[1]); g.lineTo(x + n[0], y + n[1]); g.stroke(); });
+}
+function poly(pts, fill, stroke, lw) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 3; g.stroke(); } }
+function ell(cx, cy, rx, ry, fill, stroke, lw, half) {
+  g.beginPath(); if (half === 'front') g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI); else if (half === 'back') g.ellipse(cx, cy, rx, ry, 0, Math.PI, 2 * Math.PI); else g.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+  if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 3; g.stroke(); }
+}
+
+function draw() {
+  if (!T) return;
+  const W = scene.W, H = scene.H, gy = H - 46, liq = LIQ[T.liq];
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#15122b'; g.fillRect(0, 0, W, H);
+  scene.stars.forEach(([x, y, c]) => { g.fillStyle = c; g.fillRect(px(x), px(y), 2, 2); });
+  // ground
+  g.fillStyle = '#9a82c0'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#b7a3d8'; g.fillRect(0, gy, W, 4);
+  g.fillStyle = '#8670ad'; for (let x = 10; x < W; x += 46) g.fillRect(x, gy + 16, 18, 4);
+
+  const narrow = W < 520;
+  // pump column on the left
+  const pX = narrow ? 10 : 26, pW = narrow ? 70 : 92, pTop = gy - 170;
+  g.fillStyle = '#5d5394'; g.fillRect(pX, pTop, pW, gy - pTop); g.strokeStyle = '#f4f1fa'; g.lineWidth = 3; g.strokeRect(pX + 1.5, pTop + 1.5, pW - 3, gy - pTop - 3);
+  g.fillStyle = '#10261f'; g.fillRect(pX + 8, pTop + 14, pW - 16, 46); g.strokeStyle = '#2a5a48'; g.lineWidth = 2; g.strokeRect(pX + 9, pTop + 15, pW - 18, 44);
+  g.fillStyle = '#7dffc9'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.font = `${narrow ? 20 : 26}px "Jersey 10", Outfit, sans-serif`; g.fillText(fmt(Math.round(scene.shown * 100) / 100), pX + pW - 13, pTop + 31);
+  g.font = '15px "Jersey 10", Outfit, sans-serif'; g.fillText(UNIT3[T.ans], pX + pW - 13, pTop + 50);
+  g.fillStyle = liq.c; g.fillRect(pX + 8, pTop + 72, pW - 16, 10);
+  g.fillStyle = '#f4f1fa'; g.textAlign = 'center'; g.font = '18px "Jersey 10", Outfit, sans-serif'; g.fillText(T.liq === 'braend' ? 'BRÆNDSTOF' : T.liq === 'ilt' ? 'ILT' : 'VAND', pX + pW / 2, pTop + 98);
+  if (IMG.robot && !narrow) { g.imageSmoothingEnabled = false; g.drawImage(IMG.robot, pX + pW + 6, gy - 36, 28, 36); }
+
+  // tank geometry
+  const areaL = pX + pW + (narrow ? 20 : 60), areaR = W - (narrow ? 70 : 120), maxW = Math.min(360, areaR - areaL), maxH = gy - 110;
+  const cx = (areaL + areaR) / 2, yb = gy - 6;
+  let top;   // [x, y] where the hose ends
+  if (T.shape === 'kasse') top = drawBox(cx, yb, maxW, maxH, liq);
+  else top = drawCyl(cx, yb, maxW, maxH, liq);
+  // hose from the pump to the top of the tank
+  const hx = pX + pW, hy = pTop + 20;
+  g.strokeStyle = '#241d45'; g.lineWidth = 10; g.beginPath(); g.moveTo(hx, hy); g.bezierCurveTo(hx + 60, hy - 60, top[0] - 40, top[1] - 90, top[0], top[1] - 14); g.stroke();
+  g.strokeStyle = '#3a3366'; g.lineWidth = 6; g.stroke();
+  g.fillStyle = '#d6d0e6'; g.fillRect(top[0] - 6, top[1] - 18, 12, 10);
+  if (scene.anim && scene.level < 1 || scene.anim && scene.spill > 0) { g.fillStyle = liq.c; g.fillRect(top[0] - 3, top[1] - 8, 6, 8); }
+  if (!scene.anim && scene.res === 'over') label('LØB OVER!', cx, 22, 'center', '#ff8a7a');
+  if (!scene.anim && scene.res === 'under') label('IKKE FULD', cx, 22, 'center', '#ff8a7a');
+  if (scene.full) {
+    label('FULD!', cx, 22, 'center', '#7dffc9');
+    g.fillStyle = '#ffd34d'; [[-60, -20], [58, -30], [-40, 10], [44, 4]].forEach(([dx, dy]) => { const x = top[0] + dx, y = top[1] + dy; g.fillRect(x - 1, y - 6, 3, 13); g.fillRect(x - 6, y - 1, 13, 3); });
+  }
+}
+
+// a glass tank with a metal frame; returns the point at the middle of its top
+function drawBox(cx, yb, maxW, maxH, liq) {
+  const d = T.d, l = T.cv(d.l), b = T.cv(d.b), h = T.hh, kx = .55, ky = .38;
+  const s = Math.min(maxW / (l + kx * b), maxH / (h + ky * b));
+  const pw = Math.max(46, l * s), pd = Math.max(26, b * s), ph = Math.max(34, h * s);
+  const dx = pd * kx, dy = -pd * ky, x0 = cx - (pw + dx) / 2, yt = yb - ph;
+  // back walls
+  poly([[x0, yb], [x0 + dx, yb + dy], [x0 + dx, yt + dy], [x0, yt]], '#2b2452');
+  poly([[x0 + dx, yb + dy], [x0 + pw + dx, yb + dy], [x0 + pw + dx, yt + dy], [x0 + dx, yt + dy]], '#2f2860');
+  poly([[x0, yb], [x0 + pw, yb], [x0 + pw + dx, yb + dy], [x0 + dx, yb + dy]], '#241d45');
+  // liquid
+  const lv = scene.level, lh = ph * lv;
+  if (lv > 0) {
+    const yl = yb - lh;
+    poly([[x0 + pw, yb], [x0 + pw + dx, yb + dy], [x0 + pw + dx, yl + dy], [x0 + pw, yl]], shade(liq.c, -.18));
+    g.fillStyle = liq.c; g.fillRect(x0, yl, pw, lh);
+    poly([[x0, yl], [x0 + pw, yl], [x0 + pw + dx, yl + dy], [x0 + dx, yl + dy]], liq.s);
+  }
+  if (scene.spill > 0) spill([x0, yt], [x0 + pw + dx, yt + dy], yb, liq, x0 + pw + dx);
+  // glass shine and frame
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x0 + 6, yt + 6, 8, ph - 12);
+  g.strokeStyle = 'rgba(244,241,250,.35)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x0 + dx, yb + dy); g.lineTo(x0 + dx, yt + dy); g.moveTo(x0 + dx, yb + dy); g.lineTo(x0, yb); g.moveTo(x0 + dx, yb + dy); g.lineTo(x0 + pw + dx, yb + dy); g.stroke();
+  poly([[x0, yb], [x0 + pw, yb], [x0 + pw, yt], [x0, yt]], null, '#f4f1fa', 3);
+  poly([[x0 + pw, yb], [x0 + pw + dx, yb + dy], [x0 + pw + dx, yt + dy], [x0 + pw, yt]], null, '#f4f1fa', 3);
+  poly([[x0, yt], [x0 + pw, yt], [x0 + pw + dx, yt + dy], [x0 + dx, yt + dy]], null, '#f4f1fa', 3);
+  // measures
+  dimLine(x0, yb + 14, x0 + pw, yb + 14); label(`l = ${mstr(d.l)}`, x0 + pw / 2, yb + 30, 'center');
+  dimLine(x0 + pw + 12, yb + 4, x0 + pw + dx + 12, yb + dy + 4); label(`b = ${mstr(d.b)}`, x0 + pw + dx / 2 + 22, yb + dy / 2 + 10, 'left');
+  dimLine(x0 + pw + dx + 14, yb + dy, x0 + pw + dx + 14, yt + dy); label(`h = ${mstr(d.h)}`, x0 + pw + dx + 24, yt + dy + ph / 2, 'left');
+  return [x0 + pw / 2 + dx / 2, yt + dy / 2];
+}
+function drawCyl(cx, yb, maxW, maxH, liq) {
+  const d = T.d, r = T.r, h = T.hh, k = .3;
+  const s = Math.min(maxW / (2 * r), maxH / (h + 2 * r * k));
+  const R = Math.max(24, r * s), ph = Math.max(34, h * s), ry = R * k;
+  const ybot = yb - ry, ytop = ybot - ph;
+  // back of the glass
+  g.fillStyle = '#2b2452'; g.fillRect(cx - R, ytop, 2 * R, ph); ell(cx, ybot, R, ry, '#241d45'); ell(cx, ytop, R, ry, '#2f2860');
+  const lv = scene.level;
+  if (lv > 0) {
+    const yl = ybot - ph * lv;
+    ell(cx, ybot, R, ry, shade(liq.c, -.18));
+    g.fillStyle = liq.c; g.fillRect(cx - R, yl, 2 * R, ybot - yl);
+    const grd = g.createLinearGradient(cx - R, 0, cx + R, 0); grd.addColorStop(0, 'rgba(0,0,0,.18)'); grd.addColorStop(.35, 'rgba(255,255,255,.12)'); grd.addColorStop(1, 'rgba(0,0,0,.22)');
+    g.fillStyle = grd; g.fillRect(cx - R, yl, 2 * R, ybot - yl); ell(cx, ybot, R, ry, null);
+    ell(cx, ybot, R, ry, liq.c, null, 0, 'front');
+    ell(cx, yl, R, ry, liq.s);
+  }
+  if (scene.spill > 0) spill([cx - R, ytop], [cx + R, ytop], yb, liq, cx + R);
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(cx - R + 8, ytop + 4, 8, ph - 8);
+  ell(cx, ybot, R, ry, null, 'rgba(244,241,250,.35)', 2, 'back');
+  ell(cx, ybot, R, ry, null, '#f4f1fa', 3, 'front');
+  g.strokeStyle = '#f4f1fa'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - R, ytop); g.lineTo(cx - R, ybot); g.moveTo(cx + R, ytop); g.lineTo(cx + R, ybot); g.stroke();
+  ell(cx, ytop, R, ry, null, '#f4f1fa', 3);
+  // measures: radius or diameter on the lid, height on the right
+  g.fillStyle = '#ffd34d';
+  if (d.r) { dimLine(cx, ytop, cx + R, ytop); g.fillRect(cx - 3, ytop - 3, 6, 6); label(`r = ${mstr(d.r)}`, cx + R / 2, ytop - ry - 18, 'center'); }
+  else { dimLine(cx - R, ytop, cx + R, ytop); g.fillRect(cx - 3, ytop - 3, 6, 6); label(`d = ${mstr(d.d)}`, cx, ytop - ry - 18, 'center'); }
+  dimLine(cx + R + 14, ybot, cx + R + 14, ytop); label(`h = ${mstr(d.h)}`, cx + R + 24, ytop + ph / 2, 'left');
+  return [cx - R * .45, ytop];
+}
+// liquid running over the rim and down both sides into a puddle
+function spill(a, b, yb, liq, right) {
+  const k = scene.spill, gy = yb + 6, run = Math.min(1, k * 3), t = performance.now() / 90;
+  g.fillStyle = liq.c;
+  [[a[0] - 8, a[1]], [right, b[1]]].forEach(([x, y]) => {
+    g.fillRect(x, y - 4, 8, (gy - y) * run + 4);
+    for (let i = 0; i < 4; i++) { const dy = ((t * 7 + i * 37) % 60) / 60 * (gy - y) * run; g.fillRect(x + (i % 2 ? -5 : 10), y + dy, 4, 6); }
+  });
+  if (k > .1) { const w = 24 + 150 * k, hh = 5 + 6 * k; ell(a[0] - 6, gy + 6, w * .5, hh, liq.c); ell(right + 6, gy + 6, w * .5, hh, liq.c); g.fillStyle = liq.s; g.fillRect(a[0] - 6 - w * .2, gy + 4, w * .25, 2); g.fillRect(right + 6, gy + 4, w * .25, 2); }
+  // the liquid bulges over the rim
+  g.fillStyle = liq.s; g.beginPath(); g.moveTo(a[0] - 8, a[1] + 2); g.quadraticCurveTo((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 14 - 10 * k, right + 8, b[1] + 2); g.closePath(); g.fill();
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * (1 + f)))));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------------- panels and teacher options ---------------- */
+let lastFocus;
+function open(id) { lastFocus = document.activeElement; $(id).hidden = false; const b = $(id).querySelector('.act .btn'); b && b.focus(); }
+function close(id) { $(id).hidden = true; lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true }); }
+$('inGo').onclick = () => { close('intro'); S.seen = true; save(); setTimeout(() => (T.step === 'G' ? $('gIn') : $('vIn')).focus({ preventScroll: true }), 30); };
+function showOpts() {
+  document.querySelectorAll('#oFig button').forEach(b => b.classList.toggle('on', b.dataset.v === S.opt.fig));
+  $('oLiter').checked = S.opt.liter; $('oG').checked = S.opt.G; $('oCard').checked = S.opt.card;
+  $('fcard').hidden = !S.opt.card; $('fLiter').hidden = !S.opt.liter;
+}
+let optChanged = false;
+document.querySelectorAll('#oFig button').forEach(b => b.onclick = () => { S.opt.fig = b.dataset.v; optChanged = true; save(); showOpts(); });
+$('oLiter').onchange = e => { S.opt.liter = e.target.checked; optChanged = true; save(); showOpts(); };
+$('oG').onchange = e => { S.opt.G = e.target.checked; optChanged = true; save(); showOpts(); };
+$('oCard').onchange = e => { S.opt.card = e.target.checked; save(); showOpts(); };
+function closeTeach() { close('teach'); if (optChanged && !T.done && !scene.anim) { optChanged = false; newTank(); } optChanged = false; }
+$('tBtn').onclick = () => { showOpts(); open('teach'); }; $('tClose').onclick = closeTeach; $('tOk').onclick = closeTeach;
+$('tReset').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('teach').hidden) closeTeach(); });
+
+ready.then(() => document.fonts && document.fonts.ready).then(() => {
+  document.querySelectorAll('canvas.fig').forEach(c => c.getContext('2d').drawImage(IMG.laerer, 0, 0));
+  $('cIcon').getContext('2d').drawImage(IMG['krystal-blaa'], 0, 0);
+  showOpts(); resize(); hud(); newTank();
+  if (!S.seen) open('intro');
+});
+</script>
+</body>
+</html>
