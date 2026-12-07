@@ -203,7 +203,7 @@ main { padding-block: 16px 40px; }
     <div class="bar"><span id="tT">Til læreren</span><button id="tClose" aria-label="Luk">✕</button></div>
     <div class="body"><div>
       <p style="margin-top:0"><b>Mål:</b> Jeg kan beregne rumfanget af kasser og cylindre. Jeg kan bruge radius og diameter. Jeg kan omregne mellem rumfangsenheder og liter.</p>
-      <p>Eleven aflæser tankens mål, regner rumfanget ud og pumper netop den mængde. Et forkert svar ses med det samme: tanken løber over eller bliver ikke fuld, og eleven får et tip, der passer til fejlen (fx diameter brugt som radius, glemt højden, glemt at omregne til liter). Efter to forkerte forsøg viser pumpecomputeren hele udregningen. π = 3,14. Svar regnet med lommeregnerens π eller afrundet til hele tal godkendes også.</p>
+      <p>Eleven aflæser tankens mål, regner rumfanget ud og pumper netop den mængde. Et forkert svar ses med det samme: tanken løber over eller bliver ikke fuld, og eleven får et tip, der passer til fejlen (fx diameter brugt som radius, glemt højden, glemt at omregne til liter). Efter to forkerte forsøg viser pumpecomputeren hele udregningen. π = 3,14. Svaret skal være præcist. Et svar afrundet korrekt til det antal decimaler, eleven skriver (mindst én), godkendes, og det samme gør svar regnet med lommeregnerens π. 113,04 kan altså skrives som 113,04 eller 113,0, men ikke 113,4.</p>
       <p>Sværhedsgraden følger eleven for kasser og cylindre hver for sig, uden at eleven kan se det: fra små hele tal og radius, over diameter og større tal, til omregning til liter, decimaltal og blandede enheder (fx m og cm i samme tank). En vagt er 8 tanke.</p>
       <h3>Figurer</h3>
       <div class="seg" id="oFig"><button data-v="begge">Kasser og cylindre</button><button data-v="kasse">Kun kasser</button><button data-v="cyl">Kun cylindre</button></div>
@@ -314,7 +314,18 @@ function parseNum(s) {
   if (!/^-?\d*\.?\d+$/.test(s)) return null;
   return parseFloat(s);
 }
-const near = (x, y) => Math.abs(x - y) <= Math.max(Math.abs(y) * .005, .01);
+const near = (x, y) => Math.abs(x - y) <= Math.max(Math.abs(y) * .005, .01);   // only for spotting typical mistakes in the hints
+// is the typed answer right? Exact, or the value rounded to the number of decimals typed (at least one decimal).
+// With the calculator's π (pi) a rounded whole number is fine too when the answer is 1000 or more.
+const decs = s => { s = s.trim().replace(/\s/g, ''); const m = s.match(/[.,](\d+)$/); return m && !/^\d{1,3}(\.\d{3})+$/.test(s) ? m[1].length : 0; };
+const rd = (v, d) => Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+function right(x, typed, v, pi) {
+  const d = decs(typed), same = (a, b) => Math.abs(a - b) < 1e-6;
+  if (same(x, v)) return true;
+  if (d >= 1 && same(x, rd(v, d))) return true;
+  if (pi !== undefined && pi !== v && (same(x, pi) || ((d >= 1 || Math.abs(pi) >= 1000) && same(x, rd(pi, d))))) return true;
+  return false;
+}
 
 /* ---------------- state ---------------- */
 const KEY = 'tankstationen-v1';
@@ -399,7 +410,7 @@ function checkG() {
   if (T.step !== 'G') return;
   const x = parseNum($('gIn').value);
   if (x === null) { say('help', 'Skriv et tal. Brug komma til decimaler, fx 12,56.', null); return; }
-  if (near(x, T.G) || (T.shape === 'cyl' && near(x, rnd(T.r * T.r * Math.PI)))) {
+  if (right(x, $('gIn').value, T.G, T.shape === 'cyl' ? T.r * T.r * Math.PI : undefined)) {
     T.step = 'V'; T.tries = 0; $('gIn').disabled = true; $('gBtn').disabled = true; setV(true);
     say('good', `Rigtigt: G = ${fmt(T.G)} ${UNIT2[T.eu]}. Gang nu grundfladen med højden, så har I rumfanget.`, null);
     return;
@@ -430,7 +441,7 @@ function pump() {
   const x = parseNum($('vIn').value);
   if (x === null) { say('help', 'Skriv et tal i pumpecomputeren først. Brug komma til decimaler, fx 141,3.', null); return; }
   if (x <= 0) { say('help', 'Pumpen skal have et tal, der er større end 0.', null); return; }
-  const ok = near(x, T.V) || near(x, piV());
+  const ok = right(x, $('vIn').value, T.V, T.shape === 'cyl' ? piV() : undefined);
   $('lever').classList.add('down'); setV(false);
   scene.level = 0; scene.spill = 0; scene.full = false; scene.res = null;
   const ratio = ok ? 1 : x / T.V;
@@ -447,7 +458,7 @@ function pump() {
   });
 }
 // a pupil who uses the calculator's π gets a tiny bit more; that is fine
-function piV() { return T.shape === 'cyl' ? rnd(T.V / PI * Math.PI) : T.V; }
+function piV() { return T.shape === 'cyl' ? T.V / PI * Math.PI : T.V; }
 function hintV(x) {
   const t = T, d = t.d, toAns = v => t.ans === 'L' ? rnd(v * Math.pow(U[t.eu], 3)) : v;
   if (t.ans === 'L' && t.same && t.eu !== 'dm' && near(x, t.Veu)) return `Rumfanget er rigtigt i ${UNIT3[t.eu]}, men pumpen måler i liter. ${t.eu === 'cm' ? '1000 cm³ = 1 liter.' : '1 m³ = 1000 liter.'}`;
