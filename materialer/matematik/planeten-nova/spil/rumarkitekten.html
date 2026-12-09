@@ -117,6 +117,10 @@ table.shop { width: 100%; border-collapse: separate; border-spacing: 0; backgrou
 .ofoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fee { font-weight: 700; font-variant-numeric: tabular-nums; color: #1d5e3f; background: var(--okbg); border-radius: 999px; padding: 3px 10px; font-size: 14px; }
 .go.sm { font-size: 15px; padding: 8px 14px; }
+.callbtn { background: #fff8e6; color: var(--navy); border: 3px solid #000; box-shadow: 3px 3px 0 #000; padding: 4px 12px; font-family: var(--display); font-size: 19px; align-self: flex-start; cursor: pointer; }
+.call { border: 3px solid #2f78bd; background: #eaf3fc; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 4px 4px 0 #b9d4ee; }
+.call .who { font-family: var(--display); font-size: 20px; color: #1d4f80; }
+.call p { margin: 0; } .call ul { margin: 0; padding-left: 20px; } .call li { margin: 3px 0; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; font-size: 14px; align-self: flex-start; }
 .checks { display: flex; flex-direction: column; gap: 3px; font-size: 14.5px; }
 .checks .y { color: var(--ok); font-weight: 700; } .checks .n { color: var(--bad); font-weight: 700; }
@@ -268,11 +272,9 @@ header.top { background-color: #15122b; background-image:
       </ul>
     </div>
     <div class="panel" style="--c:var(--green)">
-      <div class="pbar"><span class="t">Hvad må kolonisterne bestille?</span></div>
+      <div class="pbar"><span class="t">Dit firma</span></div>
       <div class="pbody">
         <div class="who-in"><label for="nameIn">Dit navn<input id="nameIn" type="text" autocomplete="off" maxlength="30" placeholder="Til dine diplomer"></label><label for="firmIn">Dit firma<input id="firmIn" type="text" autocomplete="off" maxlength="30" placeholder="Fx Nova Byg ApS"></label></div>
-        <div class="topics" id="topics"></div>
-        <p class="howto">Mindst én skal være valgt.</p>
         <div class="startbtns">
           <button class="go green" id="bStart" type="button">Start nyt firma</button>
           <button class="go alt" id="bResume" type="button" hidden>Fortsæt</button>
@@ -994,7 +996,7 @@ function renderPanel() {
     body.innerHTML = (chooseMsg ? `<div class="fb bad">${chooseMsg}</div>` : '') + `<p class="howto" style="color:var(--ink)">Tre kolonister kalder over radioen. Du kan kun tage én af opgaverne. Store opgaver giver en større betaling, men fylder mere. Tjek på kortet, om der er plads.</p><div class="offers">${offers.map(offerHTML).join('')}</div>`;
   } else if (phase === 'draw') {
     $('pTitle').textContent = M.title; $('pPhase').textContent = '1 · Tegn';
-    body.innerHTML = clientHTML() + `<p class="howto">Tegn ${M.title.toLowerCase()} på kortet. Træk i figuren for at flytte den, og træk i de hvide prikker for at ændre størrelsen. Hvert tern er 1 m.</p><div class="read" id="read">${readHTML()}</div><div id="dfb"></div><button class="go" id="bDraw" type="button">Vis tegningen til kolonisten</button><button class="linkbtn" id="bQuit" type="button">Der er ikke plads. Afvis opgaven (koster 300 kreditter)</button>`;
+    body.innerHTML = clientHTML() + `<p class="howto">Tegn ${M.title.toLowerCase()} på kortet. Træk i figuren for at flytte den, og træk i de hvide prikker for at ændre størrelsen. Hvert tern er 1 m.</p><div class="read" id="read">${readHTML()}</div><div id="dfb"></div><div id="help"></div><button class="callbtn" id="bHelp" type="button">☎ Ring efter hjælp (${kr(HELP_PRICE)})</button><button class="go" id="bDraw" type="button">Vis tegningen til kolonisten</button><button class="linkbtn" id="bQuit" type="button">Der er ikke plads. Afvis opgaven (koster 300 kreditter)</button>`;
   } else if (phase === 'shop') {
     $('pTitle').textContent = M.title; $('pPhase').textContent = '2 · Bestil';
     const rows = M.shop.map((id, i) => { const m = MATS[id]; return `<tr><td class="sw"><span class="mat" style="background:${SPR['flise-' + id] ? `url(${SPR['flise-' + id].f[0]}) 0 0` : m.col};display:block"></span></td><td class="nm"><b>${m.name}</b><small>${m.price} kreditter pr. ${m.unit} · ${m.d}</small></td><td class="q"><input id="q${i}" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Antal ${m.unit} ${m.name}"><span class="u">${m.unit}</span></td></tr>`; }).join('');
@@ -1003,6 +1005,7 @@ function renderPanel() {
       <table class="shop">${rows}</table>
       <p class="howto">Budget til materialer: <b>${kr(M.budget)}</b>. Det, du ikke bruger, går til dine kreditter sammen med betalingen på ${kr(M.fee)}.</p>
       <div id="sfb"></div>
+      <div id="help"></div><button class="callbtn" id="bHelp" type="button">☎ Ring efter hjælp (${kr(HELP_PRICE)})</button>
       <button class="go" id="bOrder" type="button">Bestil materialer</button>`;
   } else if (phase === 'result') {
     $('pTitle').textContent = M.title + ' er bygget'; $('pPhase').textContent = '3 · Regnskab';
@@ -1135,6 +1138,57 @@ function onOrder() {
   if (newDiplomas.length) { const id = newDiplomas.shift(); setTimeout(() => showDiploma(id, true), 1200); }
   setTimeout(() => { justBuilt = false; }, 3000);
 }
+
+/* ================= help call (cheap on purpose: asking for help must never be a barrier) ================= */
+const HELP_PRICE = 25;
+function shapeCalc(o) {
+  return { rect: `${o.l} · ${o.b}`, para: `${o.g} · ${o.h}`, rtri: `½ · ${o.a} · ${o.b}`, tri: `½ · ${o.g} · ${o.h}`, circ: `3,14 · ${o.r} · ${o.r}` }[o.shape];
+}
+function shapeRule(o) {
+  return { rect: 'Areal af et rektangel = længde · bredde', para: 'Areal af et parallelogram = grundlinje · højde (den stiplede højde, ikke den skrå side)', rtri: 'Areal af en retvinklet trekant = ½ · de to sider ved den rette vinkel', tri: 'Areal af en trekant = ½ · grundlinje · højde', circ: 'Areal af en cirkel = 3,14 · radius · radius' }[o.shape];
+}
+function helpDraw() {
+  const s = M.spec, v = s.v, sh = M.shape, tips = [];
+  if (s.k === 'area') {
+    if (sh === 'rect') tips.push(`Arealet skal være ${fmt(v)} m², og areal = længde · bredde.`, `Find to tal, der ganget med hinanden giver ${fmt(v)}. Prøv at dele ${fmt(v)} med 2, 3, 4 … Når det går op, har du både bredden og længden.`);
+    else if (sh === 'para') tips.push(`Arealet skal være ${fmt(v)} m², og areal = grundlinje · højde.`, `Find to tal, der ganget giver ${fmt(v)}. Brug det ene som grundlinje og det andet som den stiplede højde. Den skrå side betyder ikke noget for arealet.`);
+    else if (sh === 'rtri' || sh === 'tri') tips.push(`Arealet skal være ${fmt(v)} m², og areal = ½ · grundlinje · højde.`, `Det betyder, at grundlinje · højde skal give det dobbelte, altså 2 · ${fmt(v)} = ${fmt(2 * v)}.`, `Find to tal, der ganget giver ${fmt(2 * v)}.`);
+    else tips.push(specHint());
+  } else if (s.k === 'perim') tips.push(`Omkredsen skal være ${fmt(v)} m. Omkredsen er længde + bredde + længde + bredde.`, `Så skal længde + bredde være halvdelen: ${fmt(v)} : 2 = ${fmt(v / 2)}.`, `Vælg to tal, der lagt sammen giver ${fmt(v / 2)}.`);
+  else if (s.k === 'd') tips.push(`Diameteren skal være ${fmt(v)} m. Diameteren går hele vejen gennem cirklen, radius kun til midten.`, `Radius er halvdelen af diameteren: ${fmt(v)} : 2. Træk i radius, til den har den længde.`);
+  else if (s.k === 'minarea') tips.push(`Arealet skal være mindst ${fmt(v)} m²${M.opt === 'minperim' ? ', og der skal bruges så lidt energihegn som muligt' : ''}.`, `Jo tættere figuren er på et kvadrat, jo mindre hegn skal der bruges. Prøv med et tal ganget med sig selv: hvilket giver ${fmt(v)} eller lidt mere?`, 'Prøv også at gøre den ene side 1 m længere og den anden 1 m kortere, og se om arealet stadig er stort nok.');
+  else if (s.k === 'maxarea') tips.push(`Der er ${fmt(v)} m energihegn. Omkredsen må højst være ${fmt(v)} m.`, `Et kvadrat giver mest plads for hegnet. Del hegnet i fire: ${fmt(v)} : 4 = ${fmt(v / 4)}.`, 'Går det ikke op, så prøv sider, der er så tæt på hinanden som muligt, og regn omkredsen efter.');
+  else if (s.k === 'side') tips.push(`Et kvadrat har fire lige lange sider. Træk begge sider ud til ${fmt(v)} m.`, 'Hvert tern på kortet er 1 m, så tæl ternene langs kanten.');
+  else if (s.k === 'sq') tips.push(`Find det tal, der ganget med sig selv giver ${fmt(v)}. Det kaldes kvadratroden af ${fmt(v)}.`, 'Prøv dig frem: 3 · 3 = 9, 4 · 4 = 16, 5 · 5 = 25 … Fortsæt, til du rammer tallet.', 'Gør så begge sider af feltet så lange.');
+  else if (s.k === 'sqmax') tips.push(`Feltet skal være et kvadrat, og side · side må ikke være mere end ${fmt(v)}.`, 'Gang tallene med sig selv: 3 · 3, 4 · 4, 5 · 5 … Stop ved det største resultat, der ikke er over ' + fmt(v) + '.', 'Det tal, du ganger med sig selv, er siden i feltet.');
+  else tips.push(specHint());
+  tips.push('Tjek til sidst, at figuren ikke rammer sten, kratere eller noget, du har bygget.');
+  return tips;
+}
+function helpShop() {
+  const o = M.obj, tips = [];
+  const names = M.needs.map(n => MATS[n.mat].name.toLowerCase());
+  tips.push(`Til denne opgave skal du bruge: <b>${names.join(' og ')}</b>. Lad de andre felter stå tomme.`);
+  M.need.forEach(n => {
+    const m = MATS[n.mat], nm = `<b>${m.name}</b>`;
+    if (n.kind === 'sqarea') tips.push(`${nm}: Én solcelle pr. m². Feltet er et kvadrat med siden ${o.l} m, så regn ${o.l}² = ${o.l} · ${o.l}.`);
+    else if (n.kind === 'area') tips.push(`${nm} skal dække hele arealet. ${shapeRule(o)}. Med dine mål: ${shapeCalc(o)}.`);
+    else if (n.kind === 'plants') tips.push(`${nm}: Der skal være 1 plante pr. m², så antallet er det samme som arealet. ${shapeRule(o)}. Med dine mål: ${shapeCalc(o)}.`);
+    else if (n.kind === 'perim') tips.push(`${nm} skal gå hele vejen rundt, så du skal finde omkredsen. ${o.shape === 'circ' ? `Omkredsen af en cirkel = 3,14 · diameter. Med dine mål: 3,14 · ${2 * o.r}.` : `Læg alle siderne sammen: ${sides(o).map(fmt).join(' + ')}.`}`);
+    else tips.push(`${nm} skal fylde rumfanget. Rumfang = areal · ${M.look === 'muld' ? 'højde' : 'dybde'}. Find først arealet: ${shapeCalc(o)}. Gang så med ${fmt(M.depth)}.`);
+  });
+  tips.push(`Man kan kun købe hele ${M.needs.length > 1 ? 'enheder' : MATS[M.needs[0].mat].unit}. Får du et decimaltal, så rund <b>op</b>, ellers mangler der noget.`);
+  return tips;
+}
+function callHelp() {
+  if (!M || (phase !== 'draw' && phase !== 'shop')) return;
+  M.helpPaid = M.helpPaid || {};
+  let paid = '';
+  if (!M.helpPaid[phase]) { M.helpPaid[phase] = true; const p = Math.min(HELP_PRICE, S.money); S.money -= p; save(); header(); paid = p ? `Opkaldet kostede ${kr(p)}. Ring gerne igen, det er gratis resten af dette trin.` : 'Opkaldet var gratis, fordi kassen er tom.'; }
+  const tips = phase === 'draw' ? helpDraw() : helpShop();
+  $('bHelp').textContent = '☎ Ring igen (gratis)';
+  $('help').innerHTML = `<div class="call" role="status"><span class="who">☎ Stjernestøv Rådgivning</span><p>Hej, det er rådgiveren. Sådan kan du gøre:</p><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>${paid ? `<p class="howto" style="margin:0">${paid}</p>` : ''}</div>`;
+}
 let parkHTML = '';
 function openPark(full) {
   S.parks++;
@@ -1201,6 +1255,7 @@ $('pBody').addEventListener('click', e => {
   if (e.target.id === 'bQuit') { quitOffer(); return; }
   if (e.target.id === 'bDraw') onDrawCheck();
   else if (e.target.id === 'bOrder') onOrder();
+  else if (e.target.closest('#bHelp')) callHelp();
   else if (e.target.id === 'bNext') onNext();
 });
 $('pBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.shop input')) { e.preventDefault(); onOrder(); } });
@@ -1208,9 +1263,8 @@ $('pBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 /* ================= start ================= */
 $('tHusk').content.querySelector('img').setAttribute('src', SPR.laerer.f[0]);
 const prev = store.get();
-$('topics').innerHTML = TOPICS.map(t => `<label class="tp" style="--tc:${t.c}"><input type="checkbox" id="tp-${t.id}" ${!prev || prev.topics[t.id] !== false ? 'checked' : ''}> ${t.name}</label>`).join('');
 if (prev) $('bResume').hidden = false;
-function chosenTopics() { const o = {}; TOPICS.forEach(t => o[t.id] = $('tp-' + t.id).checked); if (!Object.values(o).some(Boolean)) o.firkant = true; return o; }
+function chosenTopics() { const o = {}; TOPICS.forEach(t => o[t.id] = true); return o; }
 function enterGame() { $('start').hidden = true; $('game').hidden = false; window.scrollTo({ top: 0 }); }
 function who() { S.name = $('nameIn').value.trim().slice(0, 30); S.firm = $('firmIn').value.trim().slice(0, 30); }
 $('bStart').addEventListener('click', () => { S = fresh(chosenTopics()); who(); save(); enterGame(); goChoose(); });
