@@ -340,6 +340,7 @@ const TOPICS = [
   { id: 'trekant', name: 'Trekanter', c: '#d9534a' },
   { id: 'cirkel', name: 'Cirkler', c: '#3a9e78' },
   { id: 'rumfang', name: 'Rumfang', c: '#7d4fb5' },
+  { id: 'kvadrattal', name: 'Kvadrattal', c: '#c99a1c' },
 ];
 const TC = Object.fromEntries(TOPICS.map(t => [t.id, t.c]));
 const MISSIONS_PER_PARK = 6;
@@ -439,6 +440,8 @@ const SKILLS = {
   'omkreds-cirkel': { name: 'Omkreds af cirkler', title: 'Dambygger', can: 'finde omkredsen af en cirkel med π', topic: 'cirkel' },
   'areal-cirkel': { name: 'Areal af cirkler', title: 'Mosgartner', can: 'finde arealet af en cirkel med π', topic: 'cirkel' },
   'rumfang-kasse': { name: 'Rumfang af kasser', title: 'Skjoldbygger', can: 'finde rumfanget af en kasse', topic: 'rumfang' },
+  'kvadrattal': { name: 'Kvadrattal', title: 'Solcellemester', can: 'regne kvadrattal ud, fx 7² = 49', topic: 'kvadrattal' },
+  'kvadratrod': { name: 'Kvadratrødder', title: 'Rodfinder', can: 'finde kvadratroden af et tal, fx √49 = 7', topic: 'kvadrattal' },
   'rumfang-cyl': { name: 'Rumfang af cylindre', title: 'Tankbygger', can: 'finde rumfanget af en cylinder', topic: 'rumfang' },
 };
 const NEEDED = 3;
@@ -452,11 +455,12 @@ function credit(id, ok) {
 }
 function areaSkill(sh) { return { rect: 'areal-rekt', para: 'areal-para', rtri: 'areal-tri', tri: 'areal-tri', circ: 'areal-cirkel' }[sh]; }
 function needSkill(kind, sh) {
+  if (kind === 'sqarea') return 'kvadrattal';
   if (kind === 'area' || kind === 'plants') return areaSkill(sh);
   if (kind === 'perim') return { rect: 'omkreds-rekt', para: 'omkreds-rekt', rtri: 'omkreds-tri', tri: 'omkreds-tri', circ: 'omkreds-cirkel' }[sh];
   return sh === 'circ' ? 'rumfang-cyl' : 'rumfang-kasse';
 }
-function drawSkill(m) { if (m.opt) return 'optimering'; const k = m.spec.k; if (k === 'd') return 'cirkel-dele'; if (k === 'perim') return 'omkreds-rekt'; return areaSkill(m.shape); }
+function drawSkill(m) { if (m.opt) return 'optimering'; const k = m.spec.k; if (k === 'side') return 'kvadrattal'; if (k === 'sq' || k === 'sqmax') return 'kvadratrod'; if (k === 'd') return 'cirkel-dele'; if (k === 'perim') return 'omkreds-rekt'; return areaSkill(m.shape); }
 function orderSkills(m) { return [...new Set([drawSkill(m)].concat(m.need.map(n => needSkill(n.kind, m.shape))))]; }
 function save() { store.set(S); }
 
@@ -500,6 +504,11 @@ const ORDERS = {
     t => { const hgt = [1, 0.5, 0.5][t]; const A = pickArea([4, 6, 10][t], [10, 16, 24][t], 8, 4); return { client: 'boern', title: 'Højbed', shape: 'rect', depth: hgt, spec: { k: 'area', v: A }, text: `Vi vil dyrke grøntsager til kolonien. Vi skal have et højbed på <strong>${A} m²</strong>, og det skal fyldes med <strong>næringsjord</strong> <strong>${fmt(hgt)} m op</strong>.`, need: [{ mat: 'muld', kind: 'vol' }], look: 'muld' }; },
     t => { const r = rnd(1, 3), dep = t === 0 ? 1 : 0.5; return { client: 'ingenioer', title: 'Vandtank', shape: 'circ', depth: dep, spec: { k: 'd', v: 2 * r }, text: `Kolonien skal have en rund vandtank med en <strong>diameter på ${2 * r} m</strong>. Det smeltede is fra isminen skal stå <strong>${fmt(dep)} m højt</strong> i tanken, så I skal bestille <strong>vand</strong>.`.concat(t >= 1 ? ' Der skal også <strong>kantlys</strong> hele vejen rundt om tanken.' : ''), need: [{ mat: 'vand', kind: 'vol' }].concat(t >= 1 ? [{ mat: 'kantsten', kind: 'perim' }] : []), look: 'vand' }; },
   ],
+  kvadrattal: [
+    t => { const s = rnd([3, 5, 6][t], [5, 7, 8][t]); return { client: 'ingenioer', title: 'Kvadratisk solcellefelt', shape: 'rect', spec: { k: 'side', v: s }, text: `Kolonien mangler strøm. Byg et <strong>kvadratisk</strong> solcellefelt, der er <strong>${s} m på hver side</strong>. Hele feltet skal dækkes med <strong>solceller</strong>. Én solcelle fylder 1 m².`, need: [{ mat: 'solceller', kind: 'sqarea' }], look: 'solceller' }; },
+    t => { const s = rnd([3, 4, 6][t], [5, 7, 8][t]); const N = s * s; return { client: 'kommando', title: 'Kvadratisk solcellefelt', shape: 'rect', spec: { k: 'sq', v: N }, text: `Forsyningsskibet har bragt <strong>${N} solceller</strong>. Én solcelle fylder 1 m². Byg et <strong>kvadratisk</strong> solcellefelt, der bruger dem alle. Solcellerne har vi, men der skal <strong>kantlys</strong> hele vejen rundt.`, need: [{ mat: 'kantsten', kind: 'perim' }], look: 'solceller', border: 'kantsten' }; },
+    t => { const s = rnd([3, 4, 5][t], [5, 6, 7][t]); const N = s * s + rnd(1, 2 * s); return { client: 'ingenioer', title: 'Kvadratisk solcellefelt', shape: 'rect', spec: { k: 'sqmax', v: N }, text: `Vi har <strong>${N} solceller</strong> på lageret. Én solcelle fylder 1 m². Byg det <strong>største kvadratiske</strong> solcellefelt, I kan lave af dem. Resten sender vi til Rumhavnen. Der skal <strong>kantlys</strong> hele vejen rundt.`, need: [{ mat: 'kantsten', kind: 'perim' }], look: 'solceller', border: 'kantsten' }; },
+  ],
 };
 const HINTS = {
   rect: { area: 'Areal af et rektangel = længde · bredde.', perim: 'Omkreds = alle fire sider lagt sammen.' },
@@ -510,7 +519,7 @@ const HINTS = {
 };
 
 let offers = [], chooseMsg = '';
-function estArea(m) { const k = m.spec.k, v = m.spec.v; if (k === 'd') return PI * (v / 2) ** 2; if (k === 'perim' || k === 'maxarea') return (v / 4) ** 2; return v; }
+function estArea(m) { const k = m.spec.k, v = m.spec.v; if (k === 'side') return v * v; if (k === 'd') return PI * (v / 2) ** 2; if (k === 'perim' || k === 'maxarea') return (v / 4) ** 2; return v; }
 function makeOffer(c) {
   const m0 = c.g(0); const t = trinOf(drawSkill(m0)); const m = c.g(t);
   m.topic = c.tp; m.key = c.key; m.color = TC[c.tp]; m.skills = orderSkills(m);
@@ -1012,11 +1021,17 @@ function specOK(o) {
   if (s.k === 'maxarea') return perim(o) <= s.v + 1e-6;
   if (s.k === 'perim') return Math.abs(perim(o) - s.v) < 1e-6;
   if (s.k === 'd') return 2 * o.r === s.v;
+  if (s.k === 'side') return o.l === s.v && o.b === s.v;
+  if (s.k === 'sq') return o.l === o.b && o.l * o.l === s.v;
+  if (s.k === 'sqmax') return o.l === o.b && o.l * o.l <= s.v && (o.l + 1) * (o.l + 1) > s.v;
 }
 function specHint() {
   const s = M.spec, sh = M.shape;
   if (s.k === 'perim') return HINTS.rect.perim + ' Prøv fx at gøre den ene side længere og den anden kortere.';
   if (s.k === 'd') return HINTS.circ.d;
+  if (s.k === 'side') return `Et kvadrat har fire lige lange sider. Her skal begge sider være ${s.v} m.`;
+  if (s.k === 'sq') return `Et kvadrat har lige lange sider, og arealet er side · side. Find det tal, der ganget med sig selv giver ${s.v}. Det kaldes kvadratroden: √${s.v}.`;
+  if (s.k === 'sqmax') return `Feltet skal være et kvadrat, og side · side må højst være ${s.v}. Prøv om én meter mere på hver side stadig kan være der.`;
   if (s.k === 'minarea') return HINTS.rect.area + ` Arealet skal være ${s.v} m² eller mere.`;
   if (s.k === 'maxarea') return `Energihegnet skal række hele vejen rundt, så omkredsen må højst være ${s.v} m. ` + HINTS.rect.perim;
   return HINTS[sh].area;
@@ -1026,6 +1041,7 @@ function onDrawCheck() {
   if (collides(o)) { drawBad = true; renderMap(); $('dfb').innerHTML = `<div class="fb bad">Der er ikke plads. Figuren rammer en sten, et krater, et træ, en gangbro eller noget, du har bygget. Flyt den et andet sted hen.</div>`; return; }
   if (!specOK(o)) {
     drawTries++;
+    if (['side', 'sq', 'sqmax'].includes(M.spec.k) && o.l !== o.b) { $('dfb').innerHTML = `<div class="fb bad">Feltet er ${o.l} m · ${o.b} m. Det er et rektangel, ikke et kvadrat. Begge sider skal være lige lange.</div>` + huskHTML(specHint()); return; }
     $('dfb').innerHTML = `<div class="fb bad">${M.spec.k === 'maxarea' ? 'Energihegnet rækker ikke hele vejen rundt. Prøv igen.' : 'Kolonisten ryster på hovedet: Det passer ikke med det, vi bad om. Prøv igen.'}</div>` + huskHTML(specHint());
     return;
   }
@@ -1047,7 +1063,8 @@ function needOf(n) {
   }[o.shape];
   const shapeP = o.shape === 'circ' ? `3,14 · ${2 * o.r} = ${fmt(Pm)} m` : `${sides(o).map(fmt).join(' + ')} = ${fmt(Pm)} m`;
   let v, why;
-  if (n.kind === 'area') { v = A; why = `${m.name} dækker arealet: ${shapeA}`; }
+  if (n.kind === 'sqarea') { v = A; why = `Feltet er et kvadrat med siden ${o.l} m, så der skal bruges ${o.l}² = ${o.l} · ${o.l} = ${fmt(A)} solceller`; }
+  else if (n.kind === 'area') { v = A; why = `${m.name} dækker arealet: ${shapeA}`; }
   else if (n.kind === 'plants') { v = A; why = `1 plante pr. m², og arealet er ${shapeA}`; }
   else if (n.kind === 'perim') { v = Pm; why = `${m.name} går hele vejen rundt, så det er omkredsen: ${shapeP}`; }
   else { v = r2(A * M.depth); why = `${m.name} fylder rumfanget: arealet er ${shapeA}, og ${fmt(A)} · ${fmt(M.depth)} = ${fmt(v)} m³`; }
@@ -1106,7 +1123,8 @@ function onOrder() {
   S.mission++;
   novaKonto(10 + 5 * [M.drawStar, !wrongMat, exact, M.opt ? quality >= 1 - 1e-9 : true].filter(Boolean).length);
   const ck = (ok, t) => `<span><span class="${ok ? 'y' : 'n'}">${ok ? '✓' : '✗'}</span> ${t}</span>`;
-  const starHTML = `<div class="checks">${ck(M.drawStar, 'Tegningen passede første gang')}${ck(!wrongMat, 'De rigtige materialer')}${ck(exact, 'Præcis de rigtige mængder')}${M.opt ? ck(quality >= 1 - 1e-9, M.opt === 'maxarea' ? 'Størst muligt areal' : 'Mindst muligt energihegn') : ''}</div>` + optHTML;
+  const sqFact = M.topic === 'kvadrattal' ? `<div class="opt"><b>${o.l}² = ${o.l * o.l}, og √${o.l * o.l} = ${o.l}.</b> ${M.spec.k === 'sqmax' ? `${M.spec.v} er ikke et kvadrattal: ${o.l}² = ${o.l * o.l} er mindre, og ${o.l + 1}² = ${(o.l + 1) * (o.l + 1)} er større. Så ligger √${M.spec.v} mellem ${o.l} og ${o.l + 1}, og ${M.spec.v - o.l * o.l} solceller blev tilovers.` : `${o.l * o.l} er et kvadrattal, fordi ${o.l * o.l} solceller kan lægges som et kvadrat.`}</div>` : '';
+  const starHTML = sqFact + `<div class="checks">${ck(M.drawStar, 'Tegningen passede første gang')}${ck(!wrongMat, 'De rigtige materialer')}${ck(exact, 'Præcis de rigtige mængder')}${M.opt ? ck(quality >= 1 - 1e-9, M.opt === 'maxarea' ? 'Størst muligt areal' : 'Mindst muligt energihegn') : ''}</div>` + optHTML;
   const acct = `<table class="acct"><tr><td>Betaling fra kolonisten${quality < 1 ? ` (${Math.round(quality * 100)} %)` : ''}</td><td>${kr(fee)}</td></tr><tr><td>Budget til materialer</td><td>${kr(M.budget)}</td></tr><tr><td>Materialer</td><td class="neg">− ${kr(spent)}</td></tr>${extra ? `<tr><td>Ekstra levering</td><td class="neg">− ${kr(extra)}</td></tr>` : ''}<tr class="sum"><td>Til dine kreditter</td><td>${kr(profit)}</td></tr></table>`;
   const progHTML = `<div class="prog"><span class="qlbl" style="margin:0">Dine diplomer</span>${M.skills.map(id => { const st = sk(id); return `<div class="row"><span>${SKILLS[id].name}</span><b>${S.dip[id] ? '★ Diplom' : Math.min(st.c, NEEDED) + ' af ' + NEEDED}</b><span class="bar"><i style="width:${Math.min(1, st.c / NEEDED) * 100}%"></i></span></div>`; }).join('')}</div>`;
   const calcs = `<div class="calcs">${lines.map(l => `<div class="calc ${l.ok ? 'ok' : 'bad'}"><b>${l.t}</b>${l.why}</div>`).join('')}</div>`;
@@ -1190,7 +1208,7 @@ $('pBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 /* ================= start ================= */
 $('tHusk').content.querySelector('img').setAttribute('src', SPR.laerer.f[0]);
 const prev = store.get();
-$('topics').innerHTML = TOPICS.map(t => `<label class="tp" style="--tc:${t.c}"><input type="checkbox" id="tp-${t.id}" ${!prev || prev.topics[t.id] ? 'checked' : ''}> ${t.name}</label>`).join('');
+$('topics').innerHTML = TOPICS.map(t => `<label class="tp" style="--tc:${t.c}"><input type="checkbox" id="tp-${t.id}" ${!prev || prev.topics[t.id] !== false ? 'checked' : ''}> ${t.name}</label>`).join('');
 if (prev) $('bResume').hidden = false;
 function chosenTopics() { const o = {}; TOPICS.forEach(t => o[t.id] = $('tp-' + t.id).checked); if (!Object.values(o).some(Boolean)) o.firkant = true; return o; }
 function enterGame() { $('start').hidden = true; $('game').hidden = false; window.scrollTo({ top: 0 }); }
