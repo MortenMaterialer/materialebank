@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Krystalkløveren</title>
+<meta name="claude:search" content="Et pixelspil om primtalsfaktorisering i rum-stil. Eleven kløver store krystaller med tal i mindre stykker ved at dele dem, så der vokser et faktortræ frem, indtil alle stykker er primtal. Til sidst skrives tallet som et produkt af primtal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+/* Kolonien Nova look (shared base). Idea: the colony's crystal mine. A big crystal hangs in the cave; the student splits it with
+   the laser, and a factor tree grows downward until every piece is a glowing prime crystal. */
+:root {
+  --space: #15122b; --space2: #241d45; --cream: #f4f1fa; --ink: #1f1d33; --muted: #5d5a75; --line: #d6d0e6; --white: #ffffff;
+  --cyan: #5fe0d0; --pink: #ff7ac8; --yellow: #ffd34d; --green: #3a9e78; --red: #d9534a; --lilac: #9a82c0; --blue: #2f78bd;
+  --display: "Jersey 10", "Outfit", system-ui, sans-serif;
+  --body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, button.tag:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { position: relative; background: var(--space); color: var(--white); overflow: hidden; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+header.top .wrap { position: relative; padding-block: 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
+.kick { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #b9b3d6; margin-bottom: 2px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 5.6vw, 50px); line-height: .9; margin: 0; letter-spacing: .02em; }
+.stats { display: flex; gap: 10px; font-family: var(--display); font-size: 24px; line-height: 1; }
+.stat { background: var(--space2); border: 3px solid var(--white); padding: 5px 12px 7px; display: flex; align-items: center; gap: 8px; }
+.stat canvas { width: 21px; height: 21px; image-rendering: pixelated; }
+
+footer { margin-top: 18px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; color: #5b3f94; text-decoration: underline; font-size: 14px; }
+
+/* panels */
+.dim { position: fixed; inset: 0; background: rgba(21,18,43,.6); display: grid; place-items: center; padding: 16px; z-index: 20; overflow: auto; }
+.panel { background: var(--cream); border: 4px solid var(--space); box-shadow: 8px 8px 0 var(--space); max-width: 600px; width: 100%; }
+.panel .bar { background: var(--space); color: var(--white); font-family: var(--display); font-size: 28px; line-height: 1; padding: 8px 14px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.panel .bar button { background: transparent; border: 0; color: var(--white); font-family: var(--display); font-size: 26px; padding: 0 4px; }
+.panel .body { display: flex; gap: 14px; padding: 16px; align-items: flex-start; }
+.panel .body > div { min-width: 0; flex: 1; }
+.panel .body p { margin: 6px 0 0; }
+.fig { flex: none; width: 54px; height: 132px; image-rendering: pixelated; }
+.act { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 16px 16px; justify-content: flex-end; }
+.btn { border: 3px solid var(--space); background: var(--green); color: var(--white); font-family: var(--display); font-size: 24px; line-height: 1; padding: 8px 18px 10px; box-shadow: 4px 4px 0 var(--space); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--space); }
+.btn.ghost { background: var(--white); color: var(--space); }
+.btn.small { font-size: 20px; padding: 5px 12px 7px; box-shadow: 3px 3px 0 var(--space); }
+.btn:disabled { background: #cfc9dd; color: #6f6a85; cursor: not-allowed; box-shadow: 2px 2px 0 var(--space); }
+.shop { display: grid; gap: 8px; margin-top: 10px; }
+.item { display: flex; align-items: center; gap: 12px; background: var(--white); border: 3px solid var(--space); padding: 8px 10px; }
+.item .d { flex: 1; min-width: 0; }
+.item .d b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1; display: block; }
+.item .d span { color: var(--muted); font-size: 14px; }
+.swb { width: 40px; height: 40px; border: 3px solid var(--space); font-weight: 800; font-size: 13px; color: var(--space); box-shadow: 2px 2px 0 var(--space); padding: 0; }
+.swb.on { outline: 3px solid var(--space); outline-offset: 2px; }
+.swb:disabled { opacity: .4; cursor: not-allowed; }
+.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1; font-size: .8em; margin: 0 .08em; }
+.fr i { font-style: normal; padding: 0 .14em; }
+.fr i:first-child { border-bottom: .12em solid currentColor; padding-bottom: .06em; margin-bottom: .06em; }
+.fb { padding: 10px 14px; border: 3px solid; font-size: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.fb .t { flex: 1; min-width: 220px; }
+.fb.info { background: var(--white); border-color: var(--line); color: var(--muted); }
+.fb.bad { background: #fbe9e7; border-color: var(--red); color: #6e2219; }
+.fb.good { background: #e1f8f4; border-color: var(--green); color: #1a5a45; }
+.fb.help { background: #fff4d1; border-color: #e6c35a; color: #5c3f00; }
+.fb b { font-weight: 800; }
+main { padding-block: 16px 40px; }
+@media (max-width: 560px) { .panel .body .fig { display: none; } .stats { font-size: 20px; } }
+
+.order { display: flex; gap: 14px; align-items: flex-end; margin-bottom: 14px; }
+.bubble { position: relative; background: var(--white); border: 3px solid var(--space); box-shadow: 4px 4px 0 var(--space); padding: 10px 16px; margin-bottom: 24px; min-width: 0; flex: 1; }
+.bubble::before { content: ""; position: absolute; left: -15px; bottom: 12px; border: 6px solid transparent; border-right: 9px solid var(--space); }
+.bubble .k { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.bubble .o { font-weight: 800; font-size: clamp(20px, 3vw, 28px); line-height: 1.2; }
+.bubble .b { color: var(--muted); margin-top: 4px; }
+
+.mine { position: relative; background: #1d1838; border: 4px solid var(--space); box-shadow: 6px 6px 0 rgba(21,18,43,.3); overflow-x: auto; overflow-y: hidden; padding: 26px 10px 54px; min-height: 340px;
+  background-image: radial-gradient(circle at 20% 0, #3a2f6b 0, transparent 40%), radial-gradient(circle at 85% 10%, #2f2760 0, transparent 35%); }
+.mine .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: #5b4a86; border-top: 4px solid #7d69ad; }
+.mine .floor::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 22px, #4b3c73 22px 26px); }
+#lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tree { position: relative; z-index: 1; display: flex; justify-content: center; min-width: max-content; margin: 0 auto; }
+.tn { display: flex; flex-direction: column; align-items: center; }
+.kids { display: flex; gap: clamp(10px, 2.4vw, 26px); margin-top: 30px; align-items: flex-start; }
+.kw { background: none; border: 0; padding: 0; position: relative; filter: drop-shadow(4px 4px 0 #0b0920); }
+.kx { width: 64px; height: 74px; display: grid; place-items: center; clip-path: polygon(50% 0, 100% 27%, 100% 73%, 50% 100%, 0 73%, 0 27%);
+  background: linear-gradient(120deg, #d9cdf5 0 28%, #9a82c0 28% 64%, #6a5893 64%); color: var(--space); font-family: var(--display); font-size: 30px; line-height: 1; padding-bottom: 3px; }
+.kx.big { width: 92px; height: 106px; font-size: 38px; }
+.kw.sel { filter: drop-shadow(0 0 0 #fff) drop-shadow(3px 0 0 var(--cyan)) drop-shadow(-3px 0 0 var(--cyan)) drop-shadow(0 3px 0 var(--cyan)) drop-shadow(0 -3px 0 var(--cyan)); }
+.kw.sel::after { content: "▼"; position: absolute; top: -22px; left: 50%; transform: translateX(-50%); color: var(--cyan); font-size: 16px; animation: bob 1s infinite; }
+.kw.prime .kx { background: linear-gradient(120deg, #fff6c4 0 28%, #ffd34d 28% 64%, #d9a21c 64%); }
+.kw.prime { filter: drop-shadow(0 0 8px rgba(255, 211, 77, .9)) drop-shadow(3px 3px 0 #0b0920); cursor: default; }
+.kw.done .kx { background: linear-gradient(120deg, #8b80ad 0 28%, #5e5385 28% 64%, #463e66 64%); color: #d8d2f0; }
+.kw.done { cursor: default; }
+.kw.pop { animation: pop .45s ease-out; }
+.kw.miss { animation: shake .4s; }
+.kw.miss .kx { background: linear-gradient(120deg, #ffb3a8 0 28%, #d9534a 28% 64%, #a3352e 64%); }
+.beam { position: absolute; z-index: 3; width: 6px; background: linear-gradient(var(--pink), #fff); box-shadow: 0 0 12px var(--pink); pointer-events: none; animation: beam .35s ease-out forwards; }
+@keyframes beam { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pop { from { transform: scale(.3); } 70% { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@keyframes bob { 50% { transform: translate(-50%, 4px); } }
+@media (prefers-reduced-motion: reduce) { .kw.pop, .kw.miss, .kw.sel::after { animation: none; } }
+
+.comp { background: var(--white); border: 3px solid var(--space); box-shadow: 4px 4px 0 var(--space); padding: 12px 16px; margin-top: 18px; }
+.comp .k { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.cur { font-weight: 800; font-size: clamp(20px, 3vw, 26px); margin: 2px 0 10px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.row label { font-weight: 700; }
+.pb { min-width: 52px; height: 48px; border: 3px solid var(--space); background: #fff6c4; font-family: var(--display); font-size: 28px; line-height: 1; box-shadow: 3px 3px 0 var(--space); padding: 0 8px 3px; }
+.pb:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--space); }
+.inp { width: 92px; height: 48px; font-size: 22px; font-weight: 800; text-align: center; border: 3px solid var(--space); }
+.inp.wide { width: min(360px, 100%); text-align: left; padding: 0 10px; }
+.btn.pink { background: var(--pink); color: var(--space); }
+.or { color: var(--muted); font-weight: 600; }
+.energy { display: inline-flex; gap: 4px; vertical-align: middle; margin-left: 6px; }
+.energy i { width: 12px; height: 18px; background: var(--cyan); border: 2px solid var(--space); }
+.energy i.off { background: #d6d0e6; }
+#fb { margin-top: 12px; }
+@media (max-width: 560px) { .kx { width: 48px; height: 56px; font-size: 22px; } .kx.big { width: 72px; height: 84px; font-size: 30px; } .kids { margin-top: 24px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div><div class="kick">Kolonien Nova · Primtal</div><h1>Krystalkløveren</h1></div>
+    <div class="stats">
+      <div class="stat"><span>Krystal</span><span id="sNo">1</span><span>/ 8</span></div>
+      <div class="stat" title="Krystaller"><canvas id="cIcon" width="7" height="7" aria-hidden="true"></canvas><span id="sCrys">0</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="order">
+    <canvas class="fig" width="18" height="44" aria-hidden="true"></canvas>
+    <div class="bubble"><div class="k">Fra minen</div><div class="o" id="oText">…</div><div class="b">Kløv krystallen i to med laseren. Bliv ved, til alle stykker er primtal: de lyser gult. Et primtal kan kun deles med 1 og sig selv.</div></div>
+  </div>
+
+  <div class="mine" id="mine"><svg id="lines" aria-hidden="true"></svg><div class="tree" id="tree"></div><div class="floor"></div></div>
+
+  <div class="comp">
+    <div class="k">Laseren <span class="energy" id="energy" title="Laserens energi"></span></div>
+    <div class="cur" id="cur">…</div>
+    <div id="tools">
+      <div class="row" id="primeRow"><label>Kløv med:</label><span id="pbs" style="display:flex;gap:8px;flex-wrap:wrap"></span></div>
+      <div class="row"><label for="fIn">eller et andet tal:</label><input class="inp" id="fIn" inputmode="numeric" autocomplete="off"><button class="btn small" id="fBtn">Kløv</button><span class="or">eller</span><button class="btn small pink" id="isPrime">Det er et primtal</button></div>
+    </div>
+    <div id="prod" hidden>
+      <div class="row"><label for="pIn" id="pLbl">Skriv tallet som et produkt af primtal:</label></div>
+      <div class="row"><input class="inp wide" id="pIn" autocomplete="off" placeholder="fx 2 · 3 · 5"><button class="btn small" id="pBtn">Tjek</button></div>
+      <div class="row" style="color:var(--muted);font-size:14px">Skriv gangetegn som · eller * eller mellemrum.</div>
+    </div>
+  </div>
+  <div class="fb info" id="fb"><div class="t" id="fbT">…</div><button class="btn small" id="fbBtn" hidden>Næste krystal</button></div>
+
+  <footer><span>Krystaller gemmes i denne browser på denne computer.</span><button class="linkbtn" id="tBtn">Til læreren</button></footer>
+</main>
+
+<div class="dim" id="intro" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inT">
+    <div class="bar"><span id="inT">Minechefens log</span></div>
+    <div class="body"><canvas class="fig" width="18" height="44" aria-hidden="true"></canvas><div>
+      <p style="margin-top:0">Koloniens mine har fundet store krystaller. Hver krystal har et tal, og den er for stor til raketten.</p>
+      <p>Kløv den med laseren: vælg et tal, den kan deles med. Krystallen 12 kan fx kløves med 2 til <b>2</b> og <b>6</b>. Så kløver I 6 videre.</p>
+      <p>Når et stykke er et <b>primtal</b>, kan det ikke kløves mere, og det lyser gult. Store primtal skal I selv opdage og trykke på <b>Det er et primtal</b>.</p>
+      <p>Prøver I at kløve med et tal, der ikke går op, slår laseren gnister og mister energi. Til sidst skriver I krystallens tal som et produkt af primtal.</p>
+    </div></div>
+    <div class="act"><button class="btn" id="inGo">Tænd laseren</button></div>
+  </div>
+</div>
+
+<div class="dim" id="endP" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="eT">
+    <div class="bar"><span id="eT">Vagten er slut</span></div>
+    <div class="body"><canvas class="fig" width="18" height="44" aria-hidden="true"></canvas><div><p style="margin-top:0" id="eText"></p></div></div>
+    <div class="act"><button class="btn" id="eGo">Ny vagt</button></div>
+  </div>
+</div>
+
+<div class="dim" id="teach" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="tT">
+    <div class="bar"><span id="tT">Til læreren</span><button id="tClose" aria-label="Luk">✕</button></div>
+    <div class="body"><div>
+      <p style="margin-top:0"><b>Mål:</b> Jeg kan opløse et tal i primfaktorer og skrive det som et produkt af primtal. Jeg kan afgøre, om et tal er et primtal.</p>
+      <p>Eleven bygger selv et faktortræ. Alle veje er rigtige: 60 kan kløves med 2, 3, 5, 6 eller 10, og træet ender med de samme primtal. Små primtal (2, 3, 5, 7) lyser af sig selv. Større primtal (fx 11, 13, 17) skal eleven selv udpege, og fælder som 51, 57, 77 og 91 dukker op på de højere niveauer. Nogle gange er hele krystallen et primtal.</p>
+      <p>Ved en forkert kløvning får eleven en delelighedsregel (lige tal, tværsum, endetal 0 og 5) eller divisionen med rest. Tallene bliver større eller mindre efter, hvordan det går, uden at eleven kan se det. På det højeste niveau tæller potensskrivning (fx 2^3 · 5) også.</p>
+      <p class="row"><label><input type="checkbox" id="tPb" checked> Vis knapperne med primtal (2, 3, 5 …)</label></p>
+      <p><button class="linkbtn" id="tReset">Nulstil alt på denne computer</button></p>
+    </div></div>
+    <div class="act"><button class="btn" id="tOk">Luk</button></div>
+  </div>
+</div>
+
+<script>
+{
+/* ---- fælles Kolonien Nova-kode: hjælpere, sprites, stjernehimmel, krystalkonto, skjult niveau, paneler ---- */
+const $ = id => document.getElementById(id);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const P = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function store(key, def) {
+  let s = def();
+  try { s = Object.assign(def(), JSON.parse(localStorage.getItem(key) || '{}') || {}); } catch (e) {}
+  return { s, save: () => { try { localStorage.setItem(key, JSON.stringify(s)); } catch (e) {} }, reset: () => { try { localStorage.removeItem(key); } catch (e) {} location.reload(); } };
+}
+// skjult niveau 0-3: 3 rigtige i træk = op, 2 forkerte i træk = ned. Eleven ser det aldrig.
+const newLvl = () => ({ l: 0, st: 0, mi: 0 });
+function record(s, ok) {
+  if (ok) { s.st++; s.mi = 0; if (s.st >= 3 && s.l < 3) { s.l++; s.st = 0; } }
+  else { s.st = 0; s.mi++; if (s.mi >= 2 && s.l > 0) { s.l--; s.mi = 0; } }
+}
+// Planeten Nova: krystaller sendes også til koloniens fælles konto, når spillet er åbnet fra planeten.
+let NOVA = null, onSaldo = null;
+function novaKonto(n) { try { if (n && window.parent !== window) { window.parent.postMessage({ nova: 'krystaller', antal: n }, '*'); if (NOVA !== null) NOVA += n; } } catch (e) {} }
+addEventListener('message', e => { const d = e.data; if (e.source === window.parent && window.parent !== window && d && d.nova === 'saldo') { NOVA = d.kr; onSaldo && onSaldo(); } });
+try { if (window.parent !== window) window.parent.postMessage({ nova: 'hej' }, '*'); } catch (e) {}
+const SPR = {"laerer":{"w":18,"h":44,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAsCAYAAABovuiKAAABvUlEQVR42mNkwAG0VZX/o4tdvX2XEZd6RmIMIMZAJlINwaWOiVRDcKlnYqASYEEXONoUA2db1y3BEEMWxxrY2qrK/9E14APWdUtQAp2RgYGB4WZ32v+gWXsZPnzjQ42dHj9EmJRsQpET4PrEsC7NmUG9dBYjiteONsUwaJdsYnjy5BwDAwMDg4yMEYZmZLmjTTEML588xx1GDAwMDMqq+gwMDMxYXQSTwxlGH5bX/0fWADPk5ZPnDOIykgzY5AQiGxmJDmxkg/AFNhOhaMVlCN7oR09PR1cfQGgOdcAwACP6ycki6AYxEVNEEFMCMBFb3hBSx0izgg0ZwNIWepoh2qBvr8/DDdCxjGe4cnwhXI5L1BCrHiZ0A5ANQTaMkBombK4gBqCrp1oJiWLQ8yc3idaIrpY2LhpcBv3as4FB+MZ1osLp+ZObDMI3rqMkWIyi1jW0Datm5LTEwMDAcK45EH/KVlLRIyo93btziXFgAltCUmaQRf+xw9sY0cNjiCXIUYOIN4iYBIhNDYZBL54/IWgQNjXw3C8tbfifgYGB4ed37Jp/fkdtXMHUP316nhGe+7nVHUIpCZ+vNw+sBgAYpsZCbyk5GgAAAABJRU5ErkJggg=="]},"raket":{"w":28,"h":58,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAA6CAYAAACj+Dm/AAABgUlEQVR42mNgGAWDAUhLG/6Xljb8T45eFnIs22chycDAwMDgdILh/9On5xlJ0c9E79BhItd3DAwMDPssJBlIDVomci0j19LBGaS4fEeOLwefDwn5jlRf0t2HjIR8d+fmboKGXDp3BM4OimxkwFcYDO6MP7wsJDb+GBgYGPSMbODsdcvr8aZWkmsLFXVXFD6xjiLLQhV1V4aUo+fQxIxIspSJVMsa5FHFU46ew/A1VRNNw8PRbEElC+/c3M0wx9oIQ3yONWmJhqRUeufmbgYVdSP6ZQtyLBhNNKMWUgzwplKLloskGMU7BH14okafaINQGlKLh0qieRQfx/AoPo4kAwUmzsLbKB4cPiS2eU9O03/gfUgN3+Hz5cD6kJq+w+XLgfMhLXyHzZcD2yHF1wkJjAnDa9D6JavwysM6qSzYBLFlFWJcT8ww2MBWT+g+IXXgjhhzWJAV6RupoOv9//TpecanT88zrl/C8J+Y4MRnDkkNYXJ9O9pMHH4WMtI7W9AdAAAkb6G1FvtHlgAAAABJRU5ErkJggg=="]},"krystal-blaa":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR42mNgQALxDy78Z8AG4h9c+L//x4f/yAqYGHCA+AcX/jNhMyr+wYX/CRIKEJ37f3zAahdWYxMkFBgWvHjAwCgtbfgfl70AFqoeqJzBKQcAAAAASUVORK5CYII="]},"krystal-pink":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAARUlEQVR42nWNIQEAIBDEDmpgKUAaunwjmrzFE4EOQ2AQz/TdJj1gjiIwh7l5B1kfMCdHKsxRr/fJ3GEr1vYqjaVUSuPXPaYlHuGz34ClAAAAAElFTkSuQmCC"]},"rover":{"w":17,"h":10,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAKCAYAAABSfLWiAAAAkElEQVR42mNgQAM3g73+M5AIWNAFJqvYMkhLP8dq0NOn5xmxiaMISksb/k85eg5DUSbfNwYGBgYGY10brAYxIhtw9vIRgk431rXBcBUjzICrhX9JCgftfma4QfAw+ZF0nLTQ7LfB7p3AEHcGBgYGhvVrdjI8fXqekVgxlNi5d+8uhoXEiqHEjrS04X9yxCgGAAzfRkvpcu6+AAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAKCAYAAABSfLWiAAAAjklEQVR42mNgoAX4f9n3P6l6WNAFcpdYMUhLP8Fq0NOn5xmxiaMISksb/k85eg5DUSbfNwYGBgYGY10brAYxIhtw9vIRgk431rXBcBUjzICrhX9JCgftfma4QfAw+ZF0nLTQ7LfB7p3AEHcGBgYGhvVrdjI8fXqekVgxlNi5d+8uhoXEiqHEjrS04X9SxQBXSEdI0ESV0AAAAABJRU5ErkJggg=="]},"robot":{"w":7,"h":9,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAX0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTDNi8geFaLUUHY3TF1+4fOAsAZsQfUv0d1IsAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAZ0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTOL0A47MwMDAw8LPxm/ArOhgjyZs8ZWBgAABl3R1pvgkFywAAAABJRU5ErkJggg=="]},"sten":{"w":10,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAHCAYAAAAxrNxjAAAAX0lEQVR42mNgIBIwwhhd9Qv+I0s8ffqCgYGBgWHinApGBgYGBsb8lI7/0tISDAwMDAy6ugYMly9fwFDMwMDAwIRsCrIidMCErhObaQwMDAwsuCRweiY/peM/NgUwzwAAEAkd8jpNsu8AAAAASUVORK5CYII="]},"plante":{"w":9,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAHCAYAAADam2dgAAAATUlEQVR42mNggIL/VSf+MyABdD7D/6oT//9ffPMfJoHOhwP9HQv+4+IzMaABDN3oQH/Hgv//L775j24qVoXoYozIHGlpQ7iCp0/Pw+UAPAMyk4QvakwAAAAASUVORK5CYII="]}};
+const IMG = {};
+const ready = Promise.all(Object.entries(SPR).map(([n, s]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = s.f[0]; })));
+function starfield(c, seed) {
+  const r = c.getBoundingClientRect(), w = Math.max(1, Math.ceil(r.width / 3)), h = Math.max(1, Math.ceil(r.height / 3));
+  c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#15122b'; g.fillRect(0, 0, w, h);
+  let s = seed; const RR = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < w * h / 40; i++) { g.fillStyle = RR() < .2 ? '#ffd34d' : RR() < .5 ? '#8f86c0' : '#ffffff'; g.fillRect(Math.floor(RR() * w), Math.floor(RR() * h), 1, 1); }
+}
+let fbAct = null;
+function say(kind, html, btn, act) { $('fb').className = 'fb ' + kind; $('fbT').innerHTML = html; $('fbBtn').hidden = !btn; if (btn) $('fbBtn').textContent = btn; fbAct = act; if (btn) setTimeout(() => $('fbBtn').focus({ preventScroll: true }), 30); }
+let lastFocus;
+function openP(id) { lastFocus = document.activeElement; $(id).hidden = false; const b = $(id).querySelector('.act .btn'); b && b.focus(); }
+function closeP(id) { $(id).hidden = true; lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true }); }
+function novaStart(after) {
+  $('fbBtn').onclick = () => fbAct && fbAct();
+  $('tBtn').onclick = () => openP('teach'); $('tClose').onclick = () => closeP('teach'); $('tOk').onclick = () => closeP('teach');
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') ['teach', 'intro'].forEach(id => { if ($(id) && !$(id).hidden) closeP(id); }); });
+  const sky = () => starfield($('sky'), 7); addEventListener('resize', sky);
+  ready.then(() => {
+    document.querySelectorAll('canvas.fig').forEach(c => IMG.laerer && c.getContext('2d').drawImage(IMG.laerer, 0, 0));
+    const ci = $('cIcon'); ci && IMG['krystal-blaa'] && ci.getContext('2d').drawImage(IMG['krystal-blaa'], 0, 0);
+    sky(); after();
+  });
+}
+
+const ST = store('krystalkloeveren-v1', () => ({ crys: 0, no: 1, got: 0, clean: 0, lvl: newLvl(), seen: false, pb: true }));
+const S = ST.s, save = ST.save;
+const isP = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const spf = n => { for (let d = 2; d * d <= n; d++) if (n % d === 0) return d; return n; };
+const factors = n => { const f = []; let d = 2; while (n > 1) { while (n % d === 0) { f.push(d); n /= d; } d++; } return f; };
+const sup = e => String(e).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+const pow = f => { const m = {}; f.forEach(p => m[p] = (m[p] || 0) + 1); return Object.keys(m).map(Number).sort((a, b) => a - b).map(p => m[p] > 1 ? p + sup(m[p]) : '' + p).join(' · '); };
+const AUTO = [2, 3, 5, 7];   // disse primtal lyser af sig selv
+
+// a crystal for hidden level l: a product of primes (or now and then a prime or a "trap" like 91)
+const POOL = [[2, 3, 5], [2, 3, 5, 7], [2, 3, 5, 7, 11, 13], [2, 3, 5, 7, 11, 13, 17, 19]];
+const SIZE = [[2, 3], [3, 4], [3, 5], [4, 6]], MAX = [60, 200, 600, 3000];
+const PRIMES = [[23, 29, 31, 37, 41, 43, 47], [53, 59, 61, 67, 71, 73, 79, 83, 89, 97], [101, 103, 107, 109, 113, 127, 131, 137, 139], [149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199]];
+const TRAPS = [[], [49, 77], [51, 57, 77, 91, 119, 133], [91, 119, 133, 143, 187, 209, 221]];
+let usedN = [];
+function makeN(l) {
+  for (let t = 0; t < 200; t++) {
+    let n;
+    const r = Math.random();
+    if (r < .12) n = P(PRIMES[l]);
+    else if (r < .24 && TRAPS[l].length) n = P(TRAPS[l]);
+    else {
+      const k = R(SIZE[l][0], SIZE[l][1]); n = 1;
+      const pool = POOL[l]; let big = false;
+      for (let i = 0; i < k; i++) { const p = l >= 2 && !big && Math.random() < .5 ? P(pool.slice(4)) : P(pool.slice(0, Math.min(pool.length, 4))); if (p > 7) big = true; n *= p; }
+      if (n > MAX[l] || n < 8) continue;
+    }
+    if (!usedN.includes(n)) { usedN.push(n); if (usedN.length > 30) usedN.shift(); return n; }
+  }
+  return 60;
+}
+
+/* ---------------- one crystal ---------------- */
+let C = null, nid = 0;
+const node = v => ({ id: nid++, v, kids: null, prime: AUTO.includes(v), fresh: true });
+function leaves(n, out = []) { if (n.kids) n.kids.forEach(k => leaves(k, out)); else out.push(n); return out; }
+const findN = (n, id) => n.id === id ? n : n.kids ? n.kids.map(k => findN(k, id)).find(Boolean) : null;
+function newCrystal() {
+  C = { root: node(makeN(S.lvl.l)), sel: null, miss: 0, energy: 5, stage: 0, tries: 0, nodeMiss: {} };
+  C.root.prime = false;     // også et lille tal starter som en hel krystal
+  $('oText').textContent = `Krystal ${S.no}: tallet ${C.root.v}. Kløv den til primtal.`;
+  $('tools').hidden = false; $('prod').hidden = true; $('pIn').value = '';
+  pick(C.root); say('info', 'Vælg et tal at kløve med. Der er altid flere rigtige veje.'); draw(); hud();
+}
+function pick(n) { C.sel = n && !n.prime && !n.kids ? n : null; }
+function next() { const o = leaves(C.root).filter(n => !n.prime); return o.sort((a, b) => b.v - a.v)[0] || null; }
+function hud() {
+  $('sNo').textContent = S.no; $('sCrys').textContent = NOVA !== null ? NOVA : S.crys;
+  $('energy').innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < C.energy ? '' : 'off'}"></i>`).join('');
+  $('cur').textContent = C.sel ? `Valgt krystal: ${C.sel.v}` : C.stage === 1 ? 'Alle stykker er primtal!' : C.stage === 2 ? 'Krystallen er klar til raketten.' : 'Vælg en krystal, der ikke lyser.';
+  const pr = S.lvl.l >= 2 ? [2, 3, 5, 7, 11, 13] : [2, 3, 5, 7];
+  $('primeRow').hidden = !S.pb;
+  $('pbs').innerHTML = pr.map(p => `<button class="pb" data-p="${p}">${p}</button>`).join('');
+}
+onSaldo = () => C && hud();
+
+function nodeHTML(n, root) {
+  const cls = ['kw', n.prime ? 'prime' : '', n.kids ? 'done' : '', C.sel === n ? 'sel' : '', n.fresh && !root ? 'pop' : ''].join(' ');
+  const lbl = n.prime ? `${n.v}, primtal` : n.kids ? `${n.v}, kløvet` : `${n.v}, vælg for at kløve`;
+  return `<div class="tn"><button class="${cls}" data-id="${n.id}" aria-label="Krystal ${lbl}"><span class="kx${root ? ' big' : ''}">${n.v}</span></button>${n.kids ? `<div class="kids">${n.kids.map(k => nodeHTML(k)).join('')}</div>` : ''}</div>`;
+}
+function draw() {
+  $('tree').innerHTML = nodeHTML(C.root, true);
+  leaves(C.root); (function clr(n) { n.fresh = false; n.kids && n.kids.forEach(clr); })(C.root);
+  requestAnimationFrame(lines); hud();
+}
+function center(id, bottom) { const e = document.querySelector(`.kw[data-id="${id}"]`), m = $('mine').getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.left - m.left + $('mine').scrollLeft + r.width / 2, r.top - m.top + (bottom ? r.height - 4 : 4)]; }
+function lines() {
+  const svg = $('lines'), t = $('tree'); svg.setAttribute('width', Math.max(t.scrollWidth + 20, $('mine').clientWidth)); svg.setAttribute('height', $('mine').scrollHeight);
+  let s = '';
+  (function walk(n) { if (!n.kids) return; const [x1, y1] = center(n.id, true); n.kids.forEach(k => { const [x2, y2] = center(k.id, false); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8f86c0" stroke-width="4" stroke-dasharray="6 5"/>`; walk(k); }); })(C.root);
+  svg.innerHTML = s;
+}
+addEventListener('resize', () => C && lines());
+function beam(n) {
+  const [x, y] = center(n.id, false), b = document.createElement('div'); b.className = 'beam';
+  b.style.left = (x - 3) + 'px'; b.style.top = '0px'; b.style.height = Math.max(10, y + 30) + 'px'; $('mine').appendChild(b); setTimeout(() => b.remove(), 400);
+}
+
+$('tree').addEventListener('click', e => {
+  const b = e.target.closest('.kw'); if (!b || C.stage) return;
+  const n = findN(C.root, +b.dataset.id);
+  if (n.prime) { say('info', `${n.v} er et primtal. Det kan kun deles med 1 og ${n.v}, så det kan ikke kløves mere.`); return; }
+  if (n.kids) { say('info', `${n.v} er allerede kløvet i ${n.kids[0].v} og ${n.kids[1].v}.`); return; }
+  pick(n); draw(); say('info', `Krystal ${n.v} er valgt. Hvilket tal kan den deles med?`);
+});
+function hint(v, p) {
+  if (p === 2) return `${v} er et ulige tal, så det kan ikke deles med 2. Kun tal, der ender på 0, 2, 4, 6 eller 8, kan deles med 2.`;
+  if (p === 3) { const ts = String(v).split('').reduce((a, c) => a + +c, 0); return `Tværsummen af ${v} er ${String(v).split('').join(' + ')} = ${ts}. Den kan ikke deles med 3, så det kan ${v} heller ikke.`; }
+  if (p === 5) return `Kun tal, der ender på 0 eller 5, kan deles med 5. ${v} ender på ${v % 10}.`;
+  if (p === 4 || p === 6 || p === 9 || p === 10) return `${v} : ${p} = ${Math.floor(v / p)} med ${v % p} i rest. Det går ikke op. Tip: prøv med et primtal.`;
+  return `${v} : ${p} = ${Math.floor(v / p)} med ${v % p} i rest. Det går ikke op.`;
+}
+function miss(n, html) {
+  C.miss++; C.energy = Math.max(0, C.energy - 1); C.nodeMiss[n.id] = (C.nodeMiss[n.id] || 0) + 1;
+  const b = document.querySelector(`.kw[data-id="${n.id}"]`); b.classList.remove('miss'); void b.offsetWidth; b.classList.add('miss');
+  if (C.nodeMiss[n.id] >= 2 && !isP(n.v)) html += ` <b>Tip:</b> ${n.v} kan deles med ${spf(n.v)}.`;
+  say('bad', html); hud();
+}
+function split(p) {
+  const n = C.sel; if (!n || C.stage) { say('info', 'Vælg først en krystal, der ikke lyser.'); return; }
+  if (!(p > 1 && p < n.v)) { say('bad', `Vælg et tal, der er større end 1 og mindre end ${n.v}. At dele med 1 eller ${n.v} kløver ikke noget.`); return; }
+  if (n.v % p) { miss(n, `Laseren slår gnister! ${hint(n.v, p)}`); return; }
+  const a = Math.min(p, n.v / p), b = Math.max(p, n.v / p);
+  n.kids = [node(a), node(b)]; beam(n);
+  const nx = next(); pick(nx); draw();
+  say('good', `${n.v} = ${a} · ${b}. ${n.kids.filter(k => k.prime).map(k => k.v).join(' og ') ? n.kids.filter(k => k.prime).map(k => k.v).join(' og ') + ' lyser, fordi det er primtal.' : ''}`);
+  if (!nx) allDone();
+}
+function declare() {
+  const n = C.sel; if (!n || C.stage) return;
+  if (!isP(n.v)) { miss(n, `${n.v} er ikke et primtal. Det kan deles med andre tal end 1 og ${n.v}. Prøv at kløve det.`); return; }
+  n.prime = true; const nx = next(); pick(nx); draw();
+  if (n === C.root) { finish(`Rigtigt set! ${n.v} er et primtal, så krystallen er allerede ren og kan ikke kløves.`); return; }
+  say('good', `Rigtigt! ${n.v} er et primtal: det kan kun deles med 1 og ${n.v}.`);
+  if (!nx) allDone();
+}
+$('pbs').addEventListener('click', e => { const b = e.target.closest('.pb'); b && split(+b.dataset.p); });
+$('fBtn').onclick = () => { const v = parseInt($('fIn').value, 10); $('fIn').value = ''; if (!v) { say('info', 'Skriv det tal, krystallen skal deles med.'); return; } split(v); };
+$('fIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('fBtn').click(); });
+$('isPrime').onclick = declare;
+
+function allDone() {
+  C.stage = 1; pick(null); draw(); $('tools').hidden = true; $('prod').hidden = false;
+  $('pLbl').textContent = `Alle stykker er primtal. Skriv ${C.root.v} som et produkt af primtal:`;
+  say('info', 'Se på de gule krystaller i bunden af træet.'); setTimeout(() => $('pIn').focus({ preventScroll: true }), 50);
+}
+function parseProd(s) {
+  const t = s.replace(/[x×*·.,]/g, ' ').replace(/\s*\^\s*/g, '^').trim(); if (!t) return null;
+  const out = [];
+  for (const w of t.split(/\s+/)) {
+    const m = w.match(/^(\d+)(?:\^(\d+))?$/) || w.match(/^(\d+)([²³⁴⁵⁶⁷⁸⁹])$/);
+    if (!m) return null;
+    const e = m[2] ? ('²³⁴⁵⁶⁷⁸⁹'.includes(m[2]) ? '²³⁴⁵⁶⁷⁸⁹'.indexOf(m[2]) + 2 : +m[2]) : 1;
+    for (let i = 0; i < Math.min(e, 20); i++) out.push(+m[1]);
+  }
+  return out.sort((a, b) => a - b);
+}
+$('pBtn').onclick = () => {
+  const f = factors(C.root.v), g = parseProd($('pIn').value);
+  if (!g) { say('bad', 'Skriv primtallene med gangetegn imellem, fx 2 · 2 · 3.'); return; }
+  const prod = g.reduce((a, b) => a * b, 1);
+  if (g.join() === f.join()) { finish(`${C.root.v} = ${f.join(' · ')}${f.length !== new Set(f).size ? ` = ${pow(f)}` : ''}. Krystallen er klar til raketten!`); return; }
+  C.tries++; C.miss++;
+  let m = g.some(x => !isP(x)) ? `${g.filter(x => !isP(x)).join(' og ')} er ikke et primtal. Brug kun de gule krystaller.` : prod !== C.root.v ? `${g.join(' · ')} giver ${prod}, ikke ${C.root.v}. Har I fået alle de gule krystaller med?` : 'Prøv igen.';
+  if (C.tries >= 2) m += ` De gule krystaller er ${f.join(', ')}.`;
+  say('bad', m);
+};
+$('pIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('pBtn').click(); });
+
+function finish(msg) {
+  C.stage = 2; $('tools').hidden = true; $('prod').hidden = true; pick(null); draw();
+  const clean = C.miss === 0, val = 2 * factors(C.root.v).length + (clean ? 4 : 0);
+  record(S.lvl, clean); S.crys += val; S.got += val; if (clean) S.clean++; novaKonto(val); save(); hud();
+  say('good', `${msg} I får ◆ ${val}${clean ? ' (med 4 i bonus for en ren kløvning uden gnister)' : ''}.`, S.no < 8 ? 'Næste krystal' : 'Afslut vagten', nextC);
+}
+function nextC() {
+  if (S.no >= 8) { $('eText').innerHTML = `Alle 8 krystaller er kløvet. I fik ◆ ${S.got}, og ${S.clean} af krystallerne blev kløvet helt uden gnister.`; openP('endP'); return; }
+  S.no++; save(); newCrystal(); scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('eGo').onclick = () => { closeP('endP'); S.no = 1; S.got = 0; S.clean = 0; save(); newCrystal(); };
+$('inGo').onclick = () => { closeP('intro'); S.seen = true; save(); };
+$('tPb').checked = S.pb; $('tPb').onchange = () => { S.pb = $('tPb').checked; save(); hud(); };
+$('tReset').onclick = ST.reset;
+novaStart(() => { newCrystal(); if (!S.seen) openP('intro'); });
+}
+</script>
+</body>
+</html>

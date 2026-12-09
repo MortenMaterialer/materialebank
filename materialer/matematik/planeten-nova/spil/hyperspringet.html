@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hyperspringet</title>
+<meta name="claude:search" content="Et pixel-rumskydespil om gangetabellen. Eleven flyver frit rundt med en raket og skal skyde det rumvæsen, rumskib, den meteor eller power-up, der har svaret på gangestykket i bunden af skærmen. Rigtige svar i træk giver power-ups.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+/* Kolonien Nova look (shared base). Idea: defend the colony in space. Pixel aliens and enemy ships carry numbers; the student flies
+   freely and shoots the one target that carries the answer to the fact shown under the screen. */
+:root {
+  --space: #15122b; --space2: #241d45; --cream: #f4f1fa; --ink: #1f1d33; --muted: #5d5a75; --line: #d6d0e6; --white: #ffffff;
+  --cyan: #5fe0d0; --pink: #ff7ac8; --yellow: #ffd34d; --green: #3a9e78; --red: #d9534a; --lilac: #9a82c0; --blue: #2f78bd;
+  --display: "Jersey 10", "Outfit", system-ui, sans-serif;
+  --body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, button.tag:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { position: relative; background: var(--space); color: var(--white); overflow: hidden; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+header.top .wrap { position: relative; padding-block: 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
+.kick { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #b9b3d6; margin-bottom: 2px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 5.6vw, 50px); line-height: .9; margin: 0; letter-spacing: .02em; }
+.stats { display: flex; gap: 10px; font-family: var(--display); font-size: 24px; line-height: 1; }
+.stat { background: var(--space2); border: 3px solid var(--white); padding: 5px 12px 7px; display: flex; align-items: center; gap: 8px; }
+.stat canvas { width: 21px; height: 21px; image-rendering: pixelated; }
+
+footer { margin-top: 18px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; color: #5b3f94; text-decoration: underline; font-size: 14px; }
+
+/* panels */
+.dim { position: fixed; inset: 0; background: rgba(21,18,43,.6); display: grid; place-items: center; padding: 16px; z-index: 20; overflow: auto; }
+.panel { background: var(--cream); border: 4px solid var(--space); box-shadow: 8px 8px 0 var(--space); max-width: 600px; width: 100%; }
+.panel .bar { background: var(--space); color: var(--white); font-family: var(--display); font-size: 28px; line-height: 1; padding: 8px 14px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.panel .bar button { background: transparent; border: 0; color: var(--white); font-family: var(--display); font-size: 26px; padding: 0 4px; }
+.panel .body { display: flex; gap: 14px; padding: 16px; align-items: flex-start; }
+.panel .body > div { min-width: 0; flex: 1; }
+.panel .body p { margin: 6px 0 0; }
+.fig { flex: none; width: 54px; height: 132px; image-rendering: pixelated; }
+.act { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 16px 16px; justify-content: flex-end; }
+.btn { border: 3px solid var(--space); background: var(--green); color: var(--white); font-family: var(--display); font-size: 24px; line-height: 1; padding: 8px 18px 10px; box-shadow: 4px 4px 0 var(--space); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--space); }
+.btn.ghost { background: var(--white); color: var(--space); }
+.btn.small { font-size: 20px; padding: 5px 12px 7px; box-shadow: 3px 3px 0 var(--space); }
+.btn:disabled { background: #cfc9dd; color: #6f6a85; cursor: not-allowed; box-shadow: 2px 2px 0 var(--space); }
+.shop { display: grid; gap: 8px; margin-top: 10px; }
+.item { display: flex; align-items: center; gap: 12px; background: var(--white); border: 3px solid var(--space); padding: 8px 10px; }
+.item .d { flex: 1; min-width: 0; }
+.item .d b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1; display: block; }
+.item .d span { color: var(--muted); font-size: 14px; }
+.swb { width: 40px; height: 40px; border: 3px solid var(--space); font-weight: 800; font-size: 13px; color: var(--space); box-shadow: 2px 2px 0 var(--space); padding: 0; }
+.swb.on { outline: 3px solid var(--space); outline-offset: 2px; }
+.swb:disabled { opacity: .4; cursor: not-allowed; }
+.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1; font-size: .8em; margin: 0 .08em; }
+.fr i { font-style: normal; padding: 0 .14em; }
+.fr i:first-child { border-bottom: .12em solid currentColor; padding-bottom: .06em; margin-bottom: .06em; }
+.fb { padding: 10px 14px; border: 3px solid; font-size: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.fb .t { flex: 1; min-width: 220px; }
+.fb.info { background: var(--white); border-color: var(--line); color: var(--muted); }
+.fb.bad { background: #fbe9e7; border-color: var(--red); color: #6e2219; }
+.fb.good { background: #e1f8f4; border-color: var(--green); color: #1a5a45; }
+.fb.help { background: #fff4d1; border-color: #e6c35a; color: #5c3f00; }
+.fb b { font-weight: 800; }
+main { padding-block: 16px 40px; }
+@media (max-width: 560px) { .panel .body .fig { display: none; } .stats { font-size: 20px; } }
+
+.wrap.wide { max-width: 1240px; }
+header.top .wrap { padding-block: 10px; }
+h1 { font-size: clamp(30px, 4.6vw, 42px); }
+main { padding-block: 12px 32px; }
+.stage { position: relative; border: 4px solid var(--space); box-shadow: 6px 6px 0 rgba(21,18,43,.3); background: var(--space); }
+#cv { display: block; width: 100%; height: clamp(380px, calc(100vh - 250px), 720px); touch-action: none; cursor: crosshair; }
+.over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(21,18,43,.6); padding: 16px; }
+.over .box { background: var(--cream); border: 4px solid var(--space); box-shadow: 8px 8px 0 #0b0920; padding: 16px 20px; max-width: 460px; text-align: center; }
+.over .box p { margin: 0 0 12px; }
+.task { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; background: #241d45; border-top: 4px solid var(--space); padding: 8px 14px; color: #d8d2f0; }
+.task .tk { font-family: var(--display); font-size: 26px; color: #b9b3d6; }
+.task .q { font-family: var(--display); font-size: clamp(40px, 6vw, 58px); line-height: 1; color: var(--yellow); min-width: 3.5em; }
+.task .q.bad { color: var(--red); }
+.task .hint { flex: 1; min-width: 200px; font-size: 13px; font-weight: 600; }
+#puInfo b { color: var(--cyan); font-size: 14px; }
+#fb { margin-top: 12px; }
+.map { display: grid; grid-template-columns: 30px repeat(var(--n), minmax(0, 1fr)); gap: 2px; font-size: 13px; font-weight: 700; margin-top: 10px; }
+.map span { display: grid; place-items: center; height: 26px; }
+.map .c { border: 2px solid var(--space); background: #e9e5f2; color: var(--muted); font-size: 11px; }
+.map .c.g { background: #7fd8b4; color: #0f3d2c; } .map .c.y { background: #ffe38a; color: #5c3f00; } .map .c.r { background: #ff9b92; color: #5a120c; }
+.keys { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.keys i { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--space); vertical-align: -1px; margin-right: 4px; }
+.chk { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chk label { display: inline-flex; align-items: center; gap: 4px; background: var(--white); border: 2px solid var(--line); padding: 4px 8px; font-weight: 700; }
+.panel { max-width: 640px; }
+.panel select { font: inherit; padding: 4px; }
+.pus { display: grid; gap: 6px; margin-top: 8px; }
+.pus span { display: flex; gap: 8px; align-items: center; }
+.pus i { width: 22px; height: 22px; border: 3px solid var(--space); border-radius: 50%; display: inline-grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12px; flex: none; }
+@media (max-width: 560px) { .task .hint { display: none; } #cv { height: clamp(320px, calc(100svh - 300px), 600px); } }
+</style>
+</head>
+<body>
+<header class="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="wrap wide">
+    <div><div class="kick">Kolonien Nova · Gangetabellen</div><h1>Hyperspringet</h1></div>
+    <div class="stats">
+      <div class="stat"><span>Bølge</span><span id="sWave">1</span><span>/ 5</span></div>
+      <div class="stat" title="Krystaller"><canvas id="cIcon" width="7" height="7" aria-hidden="true"></canvas><span id="sCrys">0</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap wide">
+  <div class="stage">
+    <canvas id="cv" aria-label="Rummet med raketten og fjenderne. Flyv med piletasterne eller WASD, eller hold musen eller fingeren nede, hvor raketten skal hen."></canvas>
+    <div class="task" id="task">
+      <span class="tk">Skyd</span><span class="q" id="q">Klar?</span><span class="hint" id="hint">Skyd med mellemrumstasten eller ved at klikke eller trykke på målet. Ram kun målet med det rigtige svar.</span><span id="puInfo"></span>
+    </div>
+    <div class="over" id="over"><div class="box"><p id="overT">Fjender med tal er på vej mod kolonien. Skyd det mål, der har svaret på gangestykket.</p><button class="btn" id="go">Start forsvaret</button></div></div>
+  </div>
+  <div class="fb info" id="fb"><div class="t" id="fbT">Skyd målet med svaret på gangestykket. Rammer en fjende eller et skud raketten, mister I et skjold.</div><button class="btn small" id="fbBtn" hidden>OK</button></div>
+
+  <footer><span>Krystaller og tabelkortet gemmes i denne browser på denne computer. <button class="linkbtn" id="mapBtn">Se tabelkortet</button></span><button class="linkbtn" id="tBtn">Til læreren</button></footer>
+</main>
+
+<div class="dim" id="intro" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inT">
+    <div class="bar"><span id="inT">Pilotens log</span></div>
+    <div class="body"><canvas class="fig" width="18" height="44" aria-hidden="true"></canvas><div>
+      <p style="margin-top:0">Rumpirater og sultne aliens er på vej mod kolonien. Hver fjende har et tal på sig.</p>
+      <p>I bunden af skærmen står et gangestykke. Find målet med det rigtige svar, og skyd det: et rumvæsen, et rumskib, en meteor eller en power-up. Rammer I et forkert mål, går laseren i stå et øjeblik.</p>
+      <p>Flyv frit rundt med <b>piletasterne</b> eller <b>WASD</b>, og skyd lige op med <b>mellemrumstasten</b>. Med musen eller fingeren: klik eller tryk på et mål for at skyde efter det, og hold nede og træk for at flyve.</p>
+      <p>Har en <b>power-up</b> det rigtige svar, får I den, når I skyder den. Tre rigtige i træk sender altid en power-up med det næste svar. Undgå rumskibenes skud. Når et rumvæsen blinker rødt, dykker det ned mod raketten, så flyv væk eller skyd det, hvis det har svaret.</p>
+      <div class="pus"><span><i style="background:#5fe0d0">S</i> Skjold: ét ekstra skjold</span><span><i style="background:#9a82c0">T</i> Tidsbremse: fjenderne bevæger sig langsomt</span><span><i style="background:#ff7ac8">D</i> Dobbeltlaser: hvert rigtigt svar rammer to fjender</span><span><i style="background:#ffd34d">K</i> Krystalregn: dobbelt så mange krystaller</span></div>
+    </div></div>
+    <div class="act"><button class="btn" id="inGo">Til cockpittet</button></div>
+  </div>
+</div>
+
+<div class="dim" id="endP" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="eT">
+    <div class="bar"><span id="eT">Tabelkortet</span><button id="eClose" aria-label="Luk">✕</button></div>
+    <div class="body"><div>
+      <p style="margin-top:0" id="eText"></p>
+      <div class="map" id="map"></div>
+      <div class="keys"><span><i style="background:#7fd8b4"></i>Sikker</span><span><i style="background:#ffe38a"></i>På vej</span><span><i style="background:#ff9b92"></i>Øv mere</span><span><i style="background:#e9e5f2"></i>Ikke mødt endnu</span></div>
+    </div></div>
+    <div class="act"><button class="btn" id="eGo">Nyt forsvar</button></div>
+  </div>
+</div>
+
+<div class="dim" id="teach" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="tT">
+    <div class="bar"><span id="tT">Til læreren</span><button id="tClose" aria-label="Luk">✕</button></div>
+    <div class="body"><div>
+      <p style="margin-top:0"><b>Mål:</b> Jeg kan gangetabellerne udenad og hurtigt finde et produkt (og den tilhørende division).</p>
+      <p>Der står ét gangestykke i bunden. Kun ét mål har svaret, og de andre har tal tæt på (fx 54, 48 og 63, når stykket er 7 · 8), så eleven skal regne og ikke gætte. Når et stykke er løst, får alle mål nye tal. Spillet husker hvert stykke: et stykke, eleven svarer forkert på, kommer snart igen, og stykker, eleven kan, kommer sjældnere. Farten og antallet af fjender følger eleven uden at eleven kan se det. Et forsvar er 5 bølger.</p>
+      <p><b>Tabeller i spil:</b></p>
+      <div class="chk" id="tTabs"></div>
+      <p class="row"><label><input type="checkbox" id="tDiv"> Også division (fjenden har kvotienten, knapperne viser fx 56 : 8)</label></p>
+      <p><label>Fart: <select id="tSpeed"><option value="rolig">Rolig</option><option value="normal">Normal</option><option value="hurtig">Hurtig</option></select></label></p>
+      <p><button class="linkbtn" id="tReset">Nulstil alt på denne computer</button></p>
+    </div></div>
+    <div class="act"><button class="btn" id="tOk">Luk</button></div>
+  </div>
+</div>
+
+<script>
+{
+/* ---- fælles Kolonien Nova-kode: hjælpere, sprites, stjernehimmel, krystalkonto, skjult niveau, paneler ---- */
+const $ = id => document.getElementById(id);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const P = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function store(key, def) {
+  let s = def();
+  try { s = Object.assign(def(), JSON.parse(localStorage.getItem(key) || '{}') || {}); } catch (e) {}
+  return { s, save: () => { try { localStorage.setItem(key, JSON.stringify(s)); } catch (e) {} }, reset: () => { try { localStorage.removeItem(key); } catch (e) {} location.reload(); } };
+}
+// skjult niveau 0-3: 3 rigtige i træk = op, 2 forkerte i træk = ned. Eleven ser det aldrig.
+const newLvl = () => ({ l: 0, st: 0, mi: 0 });
+function record(s, ok) {
+  if (ok) { s.st++; s.mi = 0; if (s.st >= 3 && s.l < 3) { s.l++; s.st = 0; } }
+  else { s.st = 0; s.mi++; if (s.mi >= 2 && s.l > 0) { s.l--; s.mi = 0; } }
+}
+// Planeten Nova: krystaller sendes også til koloniens fælles konto, når spillet er åbnet fra planeten.
+let NOVA = null, onSaldo = null;
+function novaKonto(n) { try { if (n && window.parent !== window) { window.parent.postMessage({ nova: 'krystaller', antal: n }, '*'); if (NOVA !== null) NOVA += n; } } catch (e) {} }
+addEventListener('message', e => { const d = e.data; if (e.source === window.parent && window.parent !== window && d && d.nova === 'saldo') { NOVA = d.kr; onSaldo && onSaldo(); } });
+try { if (window.parent !== window) window.parent.postMessage({ nova: 'hej' }, '*'); } catch (e) {}
+const SPR = {"laerer":{"w":18,"h":44,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAsCAYAAABovuiKAAABvUlEQVR42mNkwAG0VZX/o4tdvX2XEZd6RmIMIMZAJlINwaWOiVRDcKlnYqASYEEXONoUA2db1y3BEEMWxxrY2qrK/9E14APWdUtQAp2RgYGB4WZ32v+gWXsZPnzjQ42dHj9EmJRsQpET4PrEsC7NmUG9dBYjiteONsUwaJdsYnjy5BwDAwMDg4yMEYZmZLmjTTEML588xx1GDAwMDMqq+gwMDMxYXQSTwxlGH5bX/0fWADPk5ZPnDOIykgzY5AQiGxmJDmxkg/AFNhOhaMVlCN7oR09PR1cfQGgOdcAwACP6ycki6AYxEVNEEFMCMBFb3hBSx0izgg0ZwNIWepoh2qBvr8/DDdCxjGe4cnwhXI5L1BCrHiZ0A5ANQTaMkBombK4gBqCrp1oJiWLQ8yc3idaIrpY2LhpcBv3as4FB+MZ1osLp+ZObDMI3rqMkWIyi1jW0Datm5LTEwMDAcK45EH/KVlLRIyo93btziXFgAltCUmaQRf+xw9sY0cNjiCXIUYOIN4iYBIhNDYZBL54/IWgQNjXw3C8tbfifgYGB4ed37Jp/fkdtXMHUP316nhGe+7nVHUIpCZ+vNw+sBgAYpsZCbyk5GgAAAABJRU5ErkJggg=="]},"raket":{"w":28,"h":58,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAA6CAYAAACj+Dm/AAABgUlEQVR42mNgGAWDAUhLG/6Xljb8T45eFnIs22chycDAwMDgdILh/9On5xlJ0c9E79BhItd3DAwMDPssJBlIDVomci0j19LBGaS4fEeOLwefDwn5jlRf0t2HjIR8d+fmboKGXDp3BM4OimxkwFcYDO6MP7wsJDb+GBgYGPSMbODsdcvr8aZWkmsLFXVXFD6xjiLLQhV1V4aUo+fQxIxIspSJVMsa5FHFU46ew/A1VRNNw8PRbEElC+/c3M0wx9oIQ3yONWmJhqRUeufmbgYVdSP6ZQtyLBhNNKMWUgzwplKLloskGMU7BH14okafaINQGlKLh0qieRQfx/AoPo4kAwUmzsLbKB4cPiS2eU9O03/gfUgN3+Hz5cD6kJq+w+XLgfMhLXyHzZcD2yHF1wkJjAnDa9D6JavwysM6qSzYBLFlFWJcT8ww2MBWT+g+IXXgjhhzWJAV6RupoOv9//TpecanT88zrl/C8J+Y4MRnDkkNYXJ9O9pMHH4WMtI7W9AdAAAkb6G1FvtHlgAAAABJRU5ErkJggg=="]},"krystal-blaa":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR42mNgQALxDy78Z8AG4h9c+L//x4f/yAqYGHCA+AcX/jNhMyr+wYX/CRIKEJ37f3zAahdWYxMkFBgWvHjAwCgtbfgfl70AFqoeqJzBKQcAAAAASUVORK5CYII="]},"krystal-pink":{"w":7,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAARUlEQVR42nWNIQEAIBDEDmpgKUAaunwjmrzFE4EOQ2AQz/TdJj1gjiIwh7l5B1kfMCdHKsxRr/fJ3GEr1vYqjaVUSuPXPaYlHuGz34ClAAAAAElFTkSuQmCC"]},"rover":{"w":17,"h":10,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAKCAYAAABSfLWiAAAAkElEQVR42mNgQAM3g73+M5AIWNAFJqvYMkhLP8dq0NOn5xmxiaMISksb/k85eg5DUSbfNwYGBgYGY10brAYxIhtw9vIRgk431rXBcBUjzICrhX9JCgftfma4QfAw+ZF0nLTQ7LfB7p3AEHcGBgYGhvVrdjI8fXqekVgxlNi5d+8uhoXEiqHEjrS04X9yxCgGAAzfRkvpcu6+AAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAKCAYAAABSfLWiAAAAjklEQVR42mNgoAX4f9n3P6l6WNAFcpdYMUhLP8Fq0NOn5xmxiaMISksb/k85eg5DUSbfNwYGBgYGY10brAYxIhtw9vIRgk431rXBcBUjzICrhX9JCgftfma4QfAw+ZF0nLTQ7LfB7p3AEHcGBgYGhvVrdjI8fXqekVgxlNi5d+8uhoXEiqHEjrS04X9SxQBXSEdI0ESV0AAAAABJRU5ErkJggg=="]},"robot":{"w":7,"h":9,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAX0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTDNi8geFaLUUHY3TF1+4fOAsAZsQfUv0d1IsAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAZ0lEQVR42mNgQALS0ob/GbABaWnD//efvf+PrIARJpFy9Bxc4RxrI4anT88zssAEEtg+ICShNBOy0Qpv41CsQpF8ILwIq3sYcvIr/iPTOL0A47MwMDAw8LPxm/ArOhgjyZs8ZWBgAABl3R1pvgkFywAAAABJRU5ErkJggg=="]},"sten":{"w":10,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAHCAYAAAAxrNxjAAAAX0lEQVR42mNgIBIwwhhd9Qv+I0s8ffqCgYGBgWHinApGBgYGBsb8lI7/0tISDAwMDAy6ugYMly9fwFDMwMDAwIRsCrIidMCErhObaQwMDAwsuCRweiY/peM/NgUwzwAAEAkd8jpNsu8AAAAASUVORK5CYII="]},"plante":{"w":9,"h":7,"f":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAHCAYAAADam2dgAAAATUlEQVR42mNggIL/VSf+MyABdD7D/6oT//9ffPMfJoHOhwP9HQv+4+IzMaABDN3oQH/Hgv//L775j24qVoXoYozIHGlpQ7iCp0/Pw+UAPAMyk4QvakwAAAAASUVORK5CYII="]}};
+const IMG = {};
+const ready = Promise.all(Object.entries(SPR).map(([n, s]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = s.f[0]; })));
+function starfield(c, seed) {
+  const r = c.getBoundingClientRect(), w = Math.max(1, Math.ceil(r.width / 3)), h = Math.max(1, Math.ceil(r.height / 3));
+  c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#15122b'; g.fillRect(0, 0, w, h);
+  let s = seed; const RR = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < w * h / 40; i++) { g.fillStyle = RR() < .2 ? '#ffd34d' : RR() < .5 ? '#8f86c0' : '#ffffff'; g.fillRect(Math.floor(RR() * w), Math.floor(RR() * h), 1, 1); }
+}
+let fbAct = null;
+function say(kind, html, btn, act) { $('fb').className = 'fb ' + kind; $('fbT').innerHTML = html; $('fbBtn').hidden = !btn; if (btn) $('fbBtn').textContent = btn; fbAct = act; if (btn) setTimeout(() => $('fbBtn').focus({ preventScroll: true }), 30); }
+let lastFocus;
+function openP(id) { lastFocus = document.activeElement; $(id).hidden = false; const b = $(id).querySelector('.act .btn'); b && b.focus(); }
+function closeP(id) { $(id).hidden = true; lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true }); }
+function novaStart(after) {
+  $('fbBtn').onclick = () => fbAct && fbAct();
+  $('tBtn').onclick = () => openP('teach'); $('tClose').onclick = () => closeP('teach'); $('tOk').onclick = () => closeP('teach');
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') ['teach', 'intro'].forEach(id => { if ($(id) && !$(id).hidden) closeP(id); }); });
+  const sky = () => starfield($('sky'), 7); addEventListener('resize', sky);
+  ready.then(() => {
+    document.querySelectorAll('canvas.fig').forEach(c => IMG.laerer && c.getContext('2d').drawImage(IMG.laerer, 0, 0));
+    const ci = $('cIcon'); ci && IMG['krystal-blaa'] && ci.getContext('2d').drawImage(IMG['krystal-blaa'], 0, 0);
+    sky(); after();
+  });
+}
+
+const ST = store('hyperspringet-v2', () => ({ crys: 0, lvl: newLvl(), seen: false, m: {}, tabs: [2, 3, 4, 5, 6, 7, 8, 9, 10], div: false, speed: 'normal', best: 0 }));
+const S = ST.s, save = ST.save;
+const WAVES = 5, SHIELDS = 3;
+const cv = $('cv'), g = cv.getContext('2d');
+let W = 0, H = 0;
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; }
+addEventListener('resize', size);
+
+/* ---------------- pixel sprites (k outline, letters = colours) ---------------- */
+const PAL = { k: '#0b0920', w: '#ffffff', c: '#5fe0d0', p: '#ff7ac8', y: '#ffd34d', g: '#7fd8b4', G: '#3a9e78', l: '#9a82c0', d: '#5d5394', r: '#d9534a', o: '#f0b429', b: '#2f78bd' };
+const SP = {
+  ufo: ['....kkkkk....', '...kcwccck...', '..kcccccccck.', 'kkkkkkkkkkkkk', 'kldlyldlyldlk', '.kkkkkkkkkkk.', '...kk...kk...'],
+  blob: ['...kkkkk...', '..kgggggk..', '.kgwwgwwgk.', '.kgwkgwkgk.', 'kgggggggggk', 'kgGgggggGgk', 'kgggkkkgggk', '.kgggggggk.', '.kgkgkgkgk.', '..k.k.k.k..'],
+  fighter: ['k.........k', 'krk.....krk', 'krrk.k.krrk', 'krrrkdkrrrk', '.kkkdwdkkk.', '...kdcdk...', '...kdddk...', '....kok....', '.....k.....'],
+  meteor: ['...kkkkk...', '.kkdllldkk.', 'kdllwllddlk', 'kllllldlllk', 'kldlllllddk', 'klllddlllkk', '.kdllllldk.', '..kkkdlkk..', '....kkk....'],
+  squid: ['...kkkkk...', '..kpppppk..', '.kpwkpwkpk.', '.kpppppppk.', '.kkpppppkk.', 'kp.kpkpk.pk', 'k..kpkpk..k', '...k.k.k...']
+};
+const SPC = {};
+function sprite(name) {
+  if (SPC[name]) return SPC[name];
+  const rows = SP[name], c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const x = c.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); } }));
+  return SPC[name] = c;
+}
+const PU = { skjold: { c: '#5fe0d0', t: 'S', name: 'Skjold' }, tid: { c: '#9a82c0', t: 'T', name: 'Tidsbremse', dur: 9 }, dobbelt: { c: '#ff7ac8', t: 'D', name: 'Dobbeltlaser', dur: 12 }, krystal: { c: '#ffd34d', t: 'K', name: 'Krystalregn', dur: 15 } };
+
+/* ---------------- facts and memory ---------------- */
+const key = (a, b) => `${Math.min(a, b)}x${Math.max(a, b)}`;
+const mem = k => S.m[k] || (S.m[k] = { r: 0, w: 0, s: 0 });
+const tabs = () => S.tabs.length ? S.tabs : [2, 3, 4, 5, 6, 7, 8, 9, 10];
+const valOf = f => f.div ? f.b : f.a * f.b;
+const txtOf = f => f.div ? `${f.a * f.b} : ${f.a}` : `${f.a} · ${f.b}`;
+const fullOf = f => f.div ? `${f.a * f.b} : ${f.a} = ${f.b}` : `${f.a} · ${f.b} = ${f.a * f.b}`;
+function pickFact() {
+  const due = run.queue.findIndex(q => q.at <= run.right + run.wrong);
+  if (due >= 0) return run.queue.splice(due, 1)[0].f;
+  const all = [];
+  tabs().forEach(a => { for (let b = 2; b <= 10; b++) { const m = mem(key(a, b)); all.push([a, b, m.s >= 3 ? 1 : m.w > m.r ? 6 : 3]); } });
+  for (let t = 0; t < 20; t++) {
+    let r = all.reduce((s, x) => s + x[2], 0) * Math.random(), pick = all[0];
+    for (const x of all) { r -= x[2]; if (r <= 0) { pick = x; break; } }
+    const [a, b] = Math.random() < .5 ? [pick[0], pick[1]] : [pick[1], pick[0]];
+    if (key(a, b) !== run.lastKey || t > 10) return { a, b, div: S.div && Math.random() < .4 };
+  }
+}
+// numbers close to the answer: neighbours in the same tables, ±1, swapped digits
+function nearMiss(f, used) {
+  const v = valOf(f), c = [];
+  if (f.div) c.push(v + 1, v - 1, v + 2, v - 2, f.a);
+  else c.push(f.a * (f.b + 1), f.a * (f.b - 1), (f.a + 1) * f.b, (f.a - 1) * f.b, v + 1, v - 1, v + 10, v - 10, +String(v).split('').reverse().join(''), (f.a + 1) * (f.b - 1));
+  const ok = shuffle(c.filter(x => x > 0 && x !== v && !used.has(x)));
+  return ok.length ? ok[0] : (() => { let x; do x = R(2, 100); while (x === v || used.has(x)); return x; })();
+}
+
+/* ---------------- game state ---------------- */
+let run = null, keys = {}, ptr = null;
+const SPEEDS = { rolig: .65, normal: 1, hurtig: 1.35 };
+const PER_WAVE = 8;
+const pace = () => SPEEDS[S.speed] * (1 + S.lvl.l * .15) * (run && run.pu.tid > 0 ? .35 : 1);
+function hud() {
+  $('sWave').textContent = run ? Math.min(run.wave, WAVES) : 1; $('sCrys').textContent = NOVA !== null ? NOVA : S.crys;
+  $('puInfo').innerHTML = run ? Object.keys(run.pu).filter(k => run.pu[k] > 0).map(k => `<b>${PU[k].name} ${Math.ceil(run.pu[k])} s</b>`).join(' · ') : '';
+}
+onSaldo = hud;
+function start() {
+  size();
+  run = { on: true, wave: 1, done: 0, right: 0, wrong: 0, combo: 0, sh: SHIELDS, inv: 0, jam: 0, got: 0, x: W / 2, y: H - 70, vx: 0, vy: 0, cool: 0,
+    en: [], bul: [], shots: [], parts: [], lasers: [], pu: { tid: 0, dobbelt: 0, krystal: 0 }, queue: [], banner: 2.2, bannerT: 'Bølge 1', spawnT: 0, f: null, lastKey: '', wantPU: false };
+  newTask(); $('over').hidden = true; hud(); cv.focus();
+}
+const maxOn = () => Math.min(4, 3 + (run.wave >= 4 ? 1 : 0));
+// a new fact: every target on screen gets a new number. One of them (a power-up after 3 in a row) carries the answer.
+function newTask() {
+  run.f = pickFact(); run.lastKey = key(run.f.a, run.f.b); run.t0 = performance.now();
+  $('q').textContent = txtOf(run.f); $('q').classList.remove('bad');
+  relabel();
+}
+function relabel() {
+  run.bul = [];   // shots in the air belonged to the last fact
+  const v = valOf(run.f), used = new Set([v]);
+  const vis = run.en.filter(e => e.y > 10 && e.y < H * .7);
+  let carrier = (run.wantPU && run.en.find(e => e.type === 'pu' && e.y < H * .6)) || (vis.length ? P(vis) : null);
+  if (run.wantPU && (!carrier || carrier.type !== 'pu')) carrier = spawn('pu');
+  run.wantPU = false;
+  run.en.forEach(e => { if (e === carrier) { e.v = v; return; } e.v = nearMiss(run.f, used); used.add(e.v); });
+  if (!carrier) spawn(null, v);
+}
+const KINDS = ['blob', 'ufo', 'fighter', 'squid', 'meteor', 'meteor'];
+function spawn(type, v) {
+  type = type || (Math.random() < .12 ? 'pu' : P(run.wave >= 2 ? KINDS : KINDS.filter(k => k !== 'fighter')));
+  let w, h;
+  if (type === 'pu') { w = h = 34; } else { const sp = sprite(type), sc = W > 700 ? 4 : 3; w = sp.width * sc; h = sp.height * sc; }
+  if (v === undefined) { const used = new Set(run.en.map(e => e.v)); v = run.en.some(e => e.v === valOf(run.f)) ? nearMiss(run.f, used) : valOf(run.f); }
+  const e = { type, v, w, h, x: R(Math.ceil(w), Math.max(w + 1, Math.floor(W - w))), y: -h, ph: Math.random() * 6, dir: Math.random() < .5 ? -1 : 1, fire: R(2, 5), hit: 0, rot: 0, k: type === 'pu' ? P(Object.keys(PU)) : null };
+  run.en.push(e); return e;
+}
+function boom(x, y, col, n = 18) { for (let i = 0; i < n; i++) run.parts.push({ x, y, vx: (Math.random() - .5) * 320, vy: (Math.random() - .5) * 320, life: .7, c: col || P(['#5fe0d0', '#ffd34d', '#ff7ac8', '#ffffff']) }); }
+function shoot(tx, ty, tg) {
+  if (!run || !run.on || run.cool > 0) return;
+  if (run.jam > 0) { run.cool = .15; return; }
+  const dx = tx - run.x, dy = ty - (run.y - 26), d = Math.hypot(dx, dy) || 1, sp = 620;
+  run.bul.push({ x: run.x, y: run.y - 26, vx: dx / d * sp, vy: dy / d * sp, tg });
+  if (run.pu.dobbelt > 0) run.bul.push({ x: run.x, y: run.y - 26, vx: (dx / d * Math.cos(.12) - dy / d * Math.sin(.12)) * sp, vy: (dx / d * Math.sin(.12) + dy / d * Math.cos(.12)) * sp, tg });
+  run.cool = .22;
+}
+function hitTarget(e) {
+  const f = run.f, m = mem(key(f.a, f.b));
+  if (e.v === valOf(f)) {
+    run.en = run.en.filter(x => x !== e); boom(e.x, e.y, e.type === 'pu' ? PU[e.k].c : null, 26);
+    m.r++; m.s++; run.right++; run.done++; run.combo++; record(S.lvl, true);
+    let msg = `Rigtigt! ${fullOf(f)}.`;
+    if (e.type === 'pu') { if (e.k === 'skjold') run.sh = Math.min(5, run.sh + 1); else run.pu[e.k] = PU[e.k].dur; msg += ` ${PU[e.k].name}!${e.k === 'skjold' ? ' Et ekstra skjold.' : e.k === 'tid' ? ' Målene bevæger sig langsomt.' : e.k === 'dobbelt' ? ' Raketten skyder to skud ad gangen.' : ' Dobbelt så mange krystaller.'}`; }
+    if (run.combo % 3 === 0) { run.wantPU = true; msg += ' Tre i træk: næste svar sidder på en power-up!'; }
+    if (run.right % 3 === 0) { const n = run.pu.krystal > 0 ? 4 : 2; S.crys += n; run.got += n; novaKonto(n); }
+    say('good', msg); save();
+    if (run.done >= PER_WAVE) { S.crys += 2; run.got += 2; novaKonto(2); run.wave++; run.done = 0; if (run.wave > WAVES) { end(true); return; } run.banner = 2.2; run.bannerT = `Bølge ${run.wave}`; }
+    newTask(); hud();
+  } else {
+    e.hit = .5; m.w++; m.s = 0; run.wrong++; run.combo = 0; record(S.lvl, false); run.jam = 1.2;
+    run.queue.push({ f: { ...f }, at: run.right + run.wrong + 3 });
+    $('q').classList.add('bad'); setTimeout(() => run && $('q').classList.remove('bad'), 600);
+    say('bad', `Det mål havde ${e.v}, men ${fullOf(f)}. Laseren går i stå et øjeblik.`); save();
+  }
+}
+function hurt(why) {
+  if (run.inv > 0 || !run.on) return;
+  run.sh--; run.inv = 1.6; run.combo = 0; boom(run.x, run.y, '#d9534a', 24); say('bad', why);
+  if (run.sh <= 0) end(false);
+}
+function end(won) {
+  run.on = false; hud(); save(); $('q').textContent = 'Klar?';
+  const pct = run.right + run.wrong ? Math.round(run.right / (run.right + run.wrong) * 100) : 0;
+  $('eText').innerHTML = won ? `Kolonien er reddet! I klarede alle ${WAVES} bølger med ${run.right} rigtige skud (${pct} % rigtige) og fik ◆ ${run.got}. Sådan ser jeres tabelkort ud nu:` : `Skjoldene er brugt op i bølge ${run.wave}. I ramte ${run.right} rigtige mål (${pct} % rigtige) og fik ◆ ${run.got}. Se, hvilke stykker I skal øve mere:`;
+  showMap(); $('overT').textContent = 'Klar til et nyt forsvar?'; $('go').textContent = 'Start forsvaret'; $('over').hidden = false;
+}
+function showMap() {
+  const n = 10; $('map').style.setProperty('--n', n);
+  let h = '<span>·</span>' + Array.from({ length: n }, (_, i) => `<span>${i + 1}</span>`).join('');
+  for (let a = 1; a <= n; a++) {
+    h += `<span>${a}</span>`;
+    for (let b = 1; b <= n; b++) { const m = S.m[key(a, b)]; const c = !m || !(m.r + m.w) ? '' : m.s >= 2 && m.r > m.w ? 'g' : m.w > m.r || m.s === 0 ? 'r' : 'y'; h += `<span class="c ${c}" title="${a} · ${b} = ${a * b}">${a * b}</span>`; }
+  }
+  $('map').innerHTML = h; openP('endP');
+}
+
+/* ---------------- update ---------------- */
+function update(dt) {
+  const p = pace(), slow = run.pu.tid > 0 ? .35 : 1;
+  let ax = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ay = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  if (ptr && ptr.drag) { const dx = ptr.x - run.x, dy = ptr.y - run.y, d = Math.hypot(dx, dy); if (d > 8) { ax = dx / d * Math.min(1, d / 60); ay = dy / d * Math.min(1, d / 60); } }
+  const acc = 1500; run.vx = (run.vx + ax * acc * dt) * Math.pow(.02, dt); run.vy = (run.vy + ay * acc * dt) * Math.pow(.02, dt);
+  run.x = Math.max(18, Math.min(W - 18, run.x + run.vx * dt)); run.y = Math.max(40, Math.min(H - 40, run.y + run.vy * dt));
+  if (keys[' ']) shoot(run.x, -100);
+  ['tid', 'dobbelt', 'krystal'].forEach(k => run.pu[k] = Math.max(0, run.pu[k] - dt));
+  run.inv = Math.max(0, run.inv - dt); run.banner = Math.max(0, run.banner - dt); run.cool = Math.max(0, run.cool - dt); run.jam = Math.max(0, run.jam - dt);
+  // keep the screen filled; the answer is always somewhere
+  run.spawnT -= dt;
+  if (run.en.length < maxOn() && run.spawnT <= 0) { spawn(); run.spawnT = 2 / Math.max(.6, p); }
+  if (!run.en.some(e => e.v === valOf(run.f))) spawn(run.wantPU ? 'pu' : null, valOf(run.f));
+  // targets move
+  run.en.forEach(e => {
+    e.ph += dt * slow; e.hit = Math.max(0, e.hit - dt);
+    const v = 24 * p * (e.vd || 1), floor = H - 80;
+    if (e.warn > 0) { e.warn -= dt; if (e.warn <= 0) e.dive = 2.4; }
+    else if (e.dive > 0) { e.dive -= dt; const dx = run.x - e.x, dy = run.y - e.y, d = Math.hypot(dx, dy) || 1; e.x += dx / d * 150 * p * dt; e.y += dy / d * 150 * p * dt; if (e.dive <= 0) e.vd = -1; }
+    else if (e.type === 'ufo') { e.x += e.dir * 70 * p * dt; if (e.x < e.w / 2) e.dir = 1; if (e.x > W - e.w / 2) e.dir = -1; e.y += v * .7 * dt; }
+    else if (e.type === 'squid') { e.x += Math.sin(e.ph * 1.6) * 60 * p * dt; e.y += v * 1.1 * dt; }
+    else if (e.type === 'meteor') { e.y += 24 * p * 1.6 * dt; e.x += e.dir * 12 * p * dt; e.rot += dt * slow * e.dir; }
+    else if (e.type === 'pu') { e.y += v * .8 * dt; e.x += Math.sin(e.ph * 2) * 40 * p * dt; }
+    else if (e.type === 'fighter') { e.x += Math.sign(run.x - e.x) * 25 * p * dt; e.y += v * .9 * dt;
+      e.fire -= dt * slow; if (e.fire <= 0 && e.y > 20) { e.fire = R(3, 6); const dx = run.x - e.x, dy = run.y - e.y, d = Math.hypot(dx, dy) || 1; run.shots.push({ x: e.x, y: e.y + e.h / 2, vx: dx / d * 130, vy: dy / d * 130 }); } }
+    else { e.x += Math.sin(e.ph) * 30 * p * dt; e.y += v * dt; }
+    e.x = Math.max(e.w / 2, Math.min(W - e.w / 2, e.x));
+    // nobody slips past: targets turn back above the colony, meteors come round again from the top
+    if (e.type === 'meteor') { if (e.y > H + e.h / 2) { e.y = -e.h; e.x = R(e.w, Math.max(e.w + 1, W - e.w)); } }
+    else if (!(e.dive > 0)) { if (e.y > floor) e.vd = -1; else if (e.y < H * .12 && e.vd === -1) e.vd = 1; }
+    if (e.type !== 'pu' && Math.hypot(e.x - run.x, e.y - run.y) < Math.min(e.w, e.h) / 2 + 12) { e.gone = true; boom(e.x, e.y); hurt(e.dive > 0 ? 'Av! Et rumvæsen dykkede ned og ramte raketten. Flyv væk, når det blinker rødt.' : 'Av! Raketten stødte ind i et mål. Hold afstand.'); }
+  });
+  run.en = run.en.filter(e => !e.gone);
+  // now and then an alien dives at the rocket (it blinks red first)
+  run.swoopT = (run.swoopT === undefined ? 6 : run.swoopT) - dt * p;
+  if (run.swoopT <= 0) { const c = run.en.filter(e => ['blob', 'squid', 'ufo'].includes(e.type) && e.y > 20 && !(e.dive > 0) && !(e.warn > 0)); if (c.length) { P(c).warn = .9; } run.swoopT = Math.max(3.5, 8 - run.wave); }
+  // the rocket's shots
+  run.bul.forEach(b => {
+    if (b.tg && run.en.includes(b.tg)) { const dx = b.tg.x - b.x, dy = b.tg.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.hypot(b.vx, b.vy); b.vx = dx / d * sp; b.vy = dy / d * sp; } else if (b.tg) { b.dead = true; return; }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    const e = (b.tg ? [b.tg] : run.en).find(e => Math.abs(e.x - b.x) < e.w / 2 + 4 && Math.abs(e.y - b.y) < e.h / 2 + 14);
+    if (e && !b.dead) { b.dead = true; hitTarget(e); } });
+  run.bul = run.bul.filter(b => !b.dead && b.x > -10 && b.x < W + 10 && b.y > -10 && b.y < H + 10);
+  // enemy shots
+  run.shots.forEach(s => { s.x += s.vx * dt * slow; s.y += s.vy * dt * slow; if (Math.hypot(s.x - run.x, s.y - run.y) < 14) { s.dead = true; hurt('Av! Raketten blev ramt af et skud.'); } });
+  run.shots = run.shots.filter(s => !s.dead && s.x > -20 && s.x < W + 20 && s.y > -20 && s.y < H + 20);
+}
+
+/* ---------------- drawing ---------------- */
+const stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), z: .2 + Math.random() * .8 }));
+function txt(t, x, y, size, col, al = 'center') { g.font = `${size}px "Jersey 10", Outfit, sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); }
+function draw(dt) {
+  g.fillStyle = '#15122b'; g.fillRect(0, 0, W, H);
+  const sp = run && run.on ? (run.pu.tid > 0 ? .3 : 1) : .2;
+  stars.forEach(s => { s.y += .03 * s.z * sp * dt; if (s.y > 1) { s.y = 0; s.x = Math.random(); } g.fillStyle = s.z > .8 ? '#ffd34d' : s.z > .5 ? '#ffffff' : '#5d5394'; g.fillRect(Math.round(s.x * W), Math.round(s.y * H), 2, s.z > .7 ? 3 : 2); });
+  g.fillStyle = '#2f2760'; g.fillRect(0, H - 10, W, 10); g.fillStyle = '#3d3375'; for (let x = 40; x < W; x += 150) { g.beginPath(); g.arc(x, H - 6, 22, Math.PI, 0); g.fill(); }
+  if (!run) return;
+  run.parts.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }); run.parts = run.parts.filter(q => q.life > 0);
+  run.en.forEach(e => {
+    g.globalAlpha = e.hit > 0 && Math.floor(e.hit * 20) % 2 ? .3 : 1;
+    if (e.warn > 0 || e.dive > 0) { g.fillStyle = `rgba(217,83,74,${e.warn > 0 && Math.floor(e.warn * 10) % 2 ? .8 : .45})`; g.beginPath(); g.arc(e.x, e.y, Math.max(e.w, e.h) / 2 + 6, 0, 7); g.fill(); }
+    if (e.type === 'pu') {
+      const u = PU[e.k]; g.fillStyle = '#0b0920'; g.beginPath(); g.arc(e.x, e.y, 18, 0, 7); g.fill(); g.fillStyle = u.c; g.beginPath(); g.arc(e.x, e.y, 15, 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(e.x, e.y, 21 + Math.sin(performance.now() / 160) * 2, 0, 7); g.stroke(); txt(u.t, e.x, e.y + 1, 24, '#15122b');
+    } else if (e.type === 'meteor') {
+      g.save(); g.translate(e.x, e.y); g.rotate(e.rot); const s = sprite('meteor'); g.drawImage(s, -e.w / 2, -e.h / 2, e.w, e.h); g.restore();
+    } else g.drawImage(sprite(e.type), Math.round(e.x - e.w / 2), Math.round(e.y - e.h / 2), e.w, e.h);
+    g.globalAlpha = 1;
+    const v = String(e.v), tw = 16 + v.length * 12, ty = e.y + e.h / 2 + 14, lx = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, e.x));
+    g.fillStyle = e.hit > 0 ? '#d9534a' : '#0b0920'; g.fillRect(lx - tw / 2, ty - 12, tw, 24);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.strokeRect(lx - tw / 2, ty - 12, tw, 24);
+    txt(v, lx, ty + 1, 24, '#ffffff');
+  });
+  run.shots.forEach(s => { g.fillStyle = '#ff7ac8'; g.fillRect(s.x - 3, s.y - 3, 6, 6); g.fillStyle = '#fff'; g.fillRect(s.x - 1, s.y - 1, 2, 2); });
+  run.bul.forEach(b => { const d = Math.hypot(b.vx, b.vy); g.strokeStyle = run.pu.dobbelt > 0 ? '#ff7ac8' : '#5fe0d0'; g.lineWidth = 4; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx / d * 14, b.y - b.vy / d * 14); g.stroke(); });
+  run.parts.forEach(q => { g.globalAlpha = Math.max(0, q.life / .7); g.fillStyle = q.c; g.fillRect(q.x, q.y, 4, 4); g.globalAlpha = 1; });
+  const r = IMG.raket;
+  if (r && (run.inv <= 0 || Math.floor(run.inv * 12) % 2 === 0)) {
+    const tilt = Math.max(-.3, Math.min(.3, run.vx / 900));
+    g.save(); g.translate(run.x, run.y); g.rotate(tilt); g.drawImage(r, -r.width / 2, -r.height / 2);
+    if (run.on) { g.fillStyle = P(['#ffd34d', '#ff7ac8', '#ffffff']); g.fillRect(-3, r.height / 2 - 2, 6, 6 + Math.random() * 10); }
+    g.restore();
+    if (run.jam > 0) txt('Laseren er i stå', run.x, run.y + r.height / 2 + 16, 18, '#ff9b92');
+  }
+  for (let i = 0; i < Math.max(run.sh, SHIELDS); i++) { g.fillStyle = '#0b0920'; g.fillRect(12 + i * 24, 12, 20, 20); g.fillStyle = i < run.sh ? '#5fe0d0' : '#3d3375'; g.fillRect(15 + i * 24, 15, 14, 14); }
+  txt(`Bølge ${Math.min(run.wave, WAVES)}: ${run.done} af ${PER_WAVE}`, W - 12, 22, 22, '#d8d2f0', 'right');
+  if (run.combo >= 2) txt(`${run.combo} i træk!`, 12, 48, 22, '#ffd34d', 'left');
+  if (run.banner > 0) { g.globalAlpha = Math.min(1, run.banner); txt(run.bannerT, W / 2, H / 2 - 40, 64, '#ffd34d'); g.globalAlpha = 1; }
+}
+let last = performance.now(), hudT = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const paused = !!document.querySelector('.dim:not([hidden])') || document.hidden;
+  if (run && run.on && !paused) { update(dt); hudT += dt; if (hudT > .25) { hudT = 0; hud(); } }
+  draw(paused ? 0 : dt);
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- input ---------------- */
+addEventListener('keydown', e => {
+  if (document.querySelector('.dim:not([hidden])')) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', ' '].includes(k) && run && run.on) { keys[k] = true; e.preventDefault(); return; }
+  if ((k === 'Enter' || k === ' ') && (!run || !run.on) && !$('over').hidden && document.activeElement !== $('go')) { e.preventDefault(); start(); }
+});
+addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
+addEventListener('blur', () => { keys = {}; ptr = null; });
+const at = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+// click or tap = shoot toward that point; hold and drag = fly
+cv.addEventListener('pointerdown', e => {
+  if (!run || !run.on) return; const q = at(e);
+  ptr = { ...q, sx: q.x, sy: q.y, t: performance.now(), drag: false };
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+});
+cv.addEventListener('pointermove', e => { if (!ptr) return; const q = at(e); ptr.x = q.x; ptr.y = q.y; if (!ptr.drag && (Math.hypot(q.x - ptr.sx, q.y - ptr.sy) > 12 || performance.now() - ptr.t > 250)) ptr.drag = true; });
+setInterval(() => { if (ptr && !ptr.drag && performance.now() - ptr.t > 250) ptr.drag = true; }, 50);
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, ev => { if (ptr && !ptr.drag && t === 'pointerup') { const tg = run.en.find(e => Math.abs(e.x - ptr.sx) < e.w / 2 + 16 && Math.abs(e.y - ptr.sy) < e.h / 2 + 28); shoot(ptr.sx, ptr.sy, tg); } ptr = null; }));
+
+$('go').onclick = start;
+$('mapBtn').onclick = showMap;
+$('eGo').onclick = () => { closeP('endP'); start(); };
+$('eClose').onclick = () => closeP('endP');
+$('inGo').onclick = () => { closeP('intro'); S.seen = true; save(); };
+$('tTabs').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(t => `<label><input type="checkbox" value="${t}" ${S.tabs.includes(t) ? 'checked' : ''}> ${t}-tabellen</label>`).join('');
+$('tTabs').addEventListener('change', () => { S.tabs = [...$('tTabs').querySelectorAll('input:checked')].map(i => +i.value); save(); });
+$('tDiv').checked = S.div; $('tDiv').onchange = () => { S.div = $('tDiv').checked; save(); };
+$('tSpeed').value = S.speed; $('tSpeed').onchange = () => { S.speed = $('tSpeed').value; save(); };
+$('tReset').onclick = ST.reset;
+cv.tabIndex = 0;
+novaStart(() => { size(); hud(); if (!S.seen) openP('intro'); requestAnimationFrame(loop); });
+}
+</script>
+</body>
+</html>
